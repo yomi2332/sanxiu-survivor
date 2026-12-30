@@ -1,0 +1,4773 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>散修求生录 · 云海演武</title>
+  <style>
+    :root {
+      --paper-bg: #efe7d6;
+      --paper-deep: #e2d5bc;
+      --paper-card: rgba(249, 244, 233, 0.94);
+      --paper-card-solid: #f7f1e3;
+      --ink-black: #1e2426;
+      --ink-dark: #2f3a3d;
+      --ink-mid: #5a6568;
+      --ink-soft: rgba(47, 58, 61, 0.16);
+      --vermilion: #b83227;
+      --vermilion-bright: #d94136;
+      --jade: #2b7a62;
+      --jade-bright: #3da383;
+      --gold: #b88424;
+      --gold-bright: #e0a838;
+      --azure: #2b678c;
+      --tier-1: #5c6b66;
+      --tier-2: #286e94;
+      --tier-3: #7d3e9e;
+      --tier-4: #c24229;
+      --shadow-ink: 0 12px 32px rgba(24, 30, 32, 0.22);
+      --font-serif: "STKaiti", "KaiTi", "Kaiti SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+      --font-sans: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #232a2c;
+      color: var(--ink-black);
+      font-family: var(--font-sans);
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* ================= HUD ================= */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    #hud.hidden { display: none; }
+
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .hud-panel {
+      background: rgba(247, 241, 227, 0.88);
+      border: 1.5px solid rgba(47, 58, 61, 0.35);
+      box-shadow: 0 4px 16px rgba(24, 30, 32, 0.14), inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+      border-radius: 6px;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-player {
+      padding: 10px 14px;
+      min-width: 270px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .hud-player-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .realm-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink-black);
+      letter-spacing: 0.5px;
+    }
+
+    .seal-mini {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-family: var(--font-serif);
+      color: #fff8ee;
+      background: var(--vermilion);
+      border-radius: 3px;
+      letter-spacing: 1px;
+    }
+
+    .stone-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--jade);
+      background: rgba(43, 122, 98, 0.1);
+      border: 1px solid rgba(43, 122, 98, 0.3);
+      padding: 2px 9px;
+      border-radius: 99px;
+      transition: transform 0.12s ease;
+    }
+
+    .stone-counter.bump { transform: scale(1.12); }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bar-label {
+      width: 34px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-dark);
+    }
+
+    .bar-track {
+      position: relative;
+      flex: 1;
+      height: 15px;
+      background: rgba(30, 36, 38, 0.15);
+      border: 1px solid rgba(30, 36, 38, 0.32);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .bar-track.xp-track { height: 10px; }
+
+    .bar-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      transition: width 0.12s ease-out;
+    }
+
+    .bar-fill.hp-trail {
+      background: rgba(255, 240, 210, 0.85);
+      transition: width 0.45s ease-out;
+    }
+
+    .bar-fill.hp-main {
+      background: linear-gradient(90deg, #9d241b, #d23d32);
+    }
+
+    .bar-fill.xp-main {
+      background: linear-gradient(90deg, #27698a, #42a6b8);
+    }
+
+    .bar-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fffdf8;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+    }
+
+    .hud-center {
+      text-align: center;
+      padding: 8px 24px 10px;
+      min-width: 185px;
+    }
+
+    .wave-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-dark);
+      letter-spacing: 2px;
+    }
+
+    .wave-timer {
+      font-family: var(--font-serif);
+      font-size: 36px;
+      line-height: 1.05;
+      font-weight: 700;
+      color: var(--ink-black);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wave-timer.urgent {
+      color: var(--vermilion);
+      animation: timerPulse 0.65s infinite alternate;
+    }
+
+    @keyframes timerPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.09); }
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .hud-mini-stats {
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--ink-dark);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      text-align: right;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-black);
+      background: rgba(247, 241, 227, 0.92);
+      border: 1.5px solid rgba(47, 58, 61, 0.42);
+      border-radius: 6px;
+      box-shadow: 0 3px 10px rgba(24, 30, 32, 0.14);
+      transition: all 0.15s ease;
+    }
+
+    .hud-btn:hover {
+      background: #fffaf0;
+      border-color: var(--ink-black);
+      transform: translateY(-1px);
+    }
+
+    .hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hud-weapons-strip {
+      display: flex;
+      gap: 6px;
+      padding: 6px 8px;
+    }
+
+    .hud-weapon-pip {
+      width: 38px;
+      height: 38px;
+      border-radius: 5px;
+      border: 1.5px solid var(--ink-soft);
+      background: rgba(255, 252, 244, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .hud-weapon-pip.empty {
+      border-style: dashed;
+      background: rgba(47, 58, 61, 0.06);
+    }
+
+    .hud-weapon-pip svg { width: 26px; height: 26px; }
+
+    .hud-controls-tip {
+      padding: 6px 12px;
+      font-size: 12px;
+      color: var(--ink-mid);
+    }
+
+    .wave-banner {
+      position: fixed;
+      top: 24%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 15;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .wave-banner.show { opacity: 1; }
+
+    .wave-banner-text {
+      font-family: var(--font-serif);
+      font-size: 44px;
+      font-weight: 700;
+      letter-spacing: 8px;
+      color: var(--ink-black);
+      text-shadow: 0 2px 18px rgba(239, 231, 214, 0.95), 0 0 2px rgba(255, 255, 255, 0.9);
+      padding: 10px 36px;
+      background: linear-gradient(90deg, transparent, rgba(247, 241, 227, 0.88) 20%, rgba(247, 241, 227, 0.88) 80%, transparent);
+      border-top: 1px solid rgba(47, 58, 61, 0.35);
+      border-bottom: 1px solid rgba(47, 58, 61, 0.35);
+    }
+
+    .wave-banner-sub {
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--vermilion);
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-shadow: 0 1px 8px rgba(247, 241, 227, 0.95);
+    }
+
+    /* ================= OVERLAYS ================= */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(24, 30, 32, 0.56);
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.hidden { display: none; }
+
+    .scroll-box {
+      position: relative;
+      background: linear-gradient(180deg, #faf5e8 0%, #efe5cf 100%);
+      border: 2px solid #354144;
+      border-radius: 8px;
+      box-shadow: var(--shadow-ink), inset 0 0 0 4px rgba(255, 252, 244, 0.55), inset 0 0 0 5px rgba(53, 65, 68, 0.18);
+      color: var(--ink-black);
+      max-height: 94vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Corner ink ornaments */
+    .scroll-box::before,
+    .scroll-box::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--vermilion);
+      pointer-events: none;
+      opacity: 0.65;
+    }
+    .scroll-box::before { top: 8px; left: 8px; border-right: none; border-bottom: none; }
+    .scroll-box::after { bottom: 8px; right: 8px; border-left: none; border-top: none; }
+
+    /* ================= BUTTONS ================= */
+    .btn {
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      border-radius: 5px;
+      border: 1.5px solid var(--ink-dark);
+      padding: 9px 18px;
+      font-size: 14px;
+      transition: all 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #c63d31, #9e271e);
+      color: #fffaf2;
+      border-color: #6b1610;
+      box-shadow: 0 4px 12px rgba(158, 39, 30, 0.32);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #d8473b, #b02d23);
+      transform: translateY(-1px);
+    }
+
+    .btn-ink {
+      background: linear-gradient(180deg, #3a484c, #242e30);
+      color: #f7f1e3;
+      border-color: #151b1c;
+    }
+
+    .btn-ink:hover:not(:disabled) {
+      background: linear-gradient(180deg, #47585d, #2d393c);
+      transform: translateY(-1px);
+    }
+
+    .btn-paper {
+      background: #fbf7ee;
+      color: var(--ink-black);
+      border-color: rgba(47, 58, 61, 0.45);
+    }
+
+    .btn-paper:hover:not(:disabled) {
+      background: #ffffff;
+      border-color: var(--ink-black);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #d89f31, #b17b18);
+      color: #fffdf7;
+      border-color: #7c520a;
+      box-shadow: 0 3px 10px rgba(177, 123, 24, 0.35);
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      background: linear-gradient(180deg, #e6ae3e, #c1871d);
+      transform: translateY(-1px);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    /* ================= TITLE SCREEN ================= */
+    #title-overlay {
+      background: rgba(24, 30, 32, 0.34);
+      backdrop-filter: blur(2px);
+    }
+
+    .title-card {
+      width: min(760px, 94vw);
+      padding: 28px 32px 26px;
+      gap: 20px;
+    }
+
+    .title-header {
+      text-align: center;
+      position: relative;
+    }
+
+    .title-main {
+      font-family: var(--font-serif);
+      font-size: 48px;
+      font-weight: 700;
+      letter-spacing: 10px;
+      color: var(--ink-black);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-seal {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 54px;
+      writing-mode: vertical-rl;
+      font-size: 14px;
+      letter-spacing: 2px;
+      background: var(--vermilion);
+      color: #fff7ec;
+      border-radius: 3px;
+      border: 1.5px solid #8a1f16;
+      box-shadow: 0 2px 6px rgba(184, 50, 39, 0.35);
+    }
+
+    .title-sub {
+      margin-top: 6px;
+      color: var(--ink-mid);
+      font-size: 14px;
+      letter-spacing: 3px;
+    }
+
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .char-card {
+      background: rgba(255, 252, 245, 0.85);
+      border: 1.5px solid rgba(47, 58, 61, 0.28);
+      border-radius: 6px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      position: relative;
+    }
+
+    .char-card.selected {
+      border-color: var(--vermilion);
+      background: #fffdf8;
+      box-shadow: 0 0 0 2px rgba(184, 50, 39, 0.18), 0 6px 16px rgba(24, 30, 32, 0.12);
+    }
+
+    .char-card.locked {
+      opacity: 0.62;
+      cursor: not-allowed;
+      background: rgba(226, 217, 198, 0.65);
+    }
+
+    .char-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .char-name {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    .char-badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+
+    .char-badge.active {
+      background: rgba(43, 122, 98, 0.14);
+      color: var(--jade);
+      border: 1px solid rgba(43, 122, 98, 0.35);
+    }
+
+    .char-badge.soon {
+      background: rgba(90, 101, 104, 0.14);
+      color: var(--ink-mid);
+    }
+
+    .char-desc {
+      font-size: 12px;
+      color: var(--ink-mid);
+      line-height: 1.5;
+    }
+
+    .char-traits {
+      list-style: none;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 2px;
+    }
+
+    .trait-pos { color: var(--jade); font-weight: 600; }
+    .trait-neg { color: var(--vermilion); font-weight: 600; }
+
+    .title-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(47, 58, 61, 0.18);
+    }
+
+    .controls-summary {
+      font-size: 12px;
+      color: var(--ink-mid);
+      line-height: 1.6;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #fffdf7;
+      border: 1px solid rgba(47, 58, 61, 0.35);
+      border-radius: 3px;
+      color: var(--ink-black);
+    }
+
+    /* ================= LEVEL UP MODAL ================= */
+    .levelup-box {
+      width: min(860px, 95vw);
+      padding: 24px 26px;
+      gap: 18px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid rgba(47, 58, 61, 0.2);
+      padding-bottom: 12px;
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .upgrade-card {
+      background: #fdf9f0;
+      border: 2px solid var(--ink-mid);
+      border-radius: 7px;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .upgrade-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 22px rgba(24, 30, 32, 0.18);
+      background: #ffffff;
+    }
+
+    .upgrade-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(47, 58, 61, 0.07);
+      font-size: 24px;
+    }
+
+    .upgrade-name {
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .upgrade-effect {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--jade);
+    }
+
+    .upgrade-hint {
+      font-size: 11px;
+      color: var(--ink-mid);
+      line-height: 1.45;
+    }
+
+    /* ================= SHOP SCREEN ================= */
+    .shop-box {
+      width: min(1160px, 96vw);
+      height: min(740px, 93vh);
+      padding: 18px 22px;
+      gap: 12px;
+    }
+
+    .shop-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1.5px solid rgba(47, 58, 61, 0.22);
+      flex-shrink: 0;
+    }
+
+    .shop-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .shop-wave-income {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--jade);
+      background: rgba(43, 122, 98, 0.11);
+      border: 1px solid rgba(43, 122, 98, 0.28);
+      padding: 4px 10px;
+      border-radius: 99px;
+    }
+
+    .shop-actions-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .shop-stones-big {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--jade);
+      background: #fffcf4;
+      border: 1.5px solid rgba(43, 122, 98, 0.4);
+      padding: 5px 14px;
+      border-radius: 99px;
+    }
+
+    .shop-body {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 290px;
+      gap: 16px;
+    }
+
+    .shop-left {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink-black);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .synergy-list {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .synergy-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(47, 58, 61, 0.08);
+      border: 1px solid rgba(47, 58, 61, 0.22);
+      color: var(--ink-mid);
+    }
+
+    .synergy-pill.active {
+      background: rgba(184, 132, 36, 0.16);
+      border-color: rgba(184, 132, 36, 0.55);
+      color: #825708;
+    }
+
+    .shop-offers-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .offer-card {
+      background: #fdf9f0;
+      border: 1.5px solid rgba(47, 58, 61, 0.3);
+      border-radius: 7px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      position: relative;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .offer-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(24, 30, 32, 0.12);
+    }
+
+    .offer-card.sold {
+      opacity: 0.42;
+      pointer-events: none;
+      justify-content: center;
+      align-items: center;
+      min-height: 192px;
+      background: rgba(226, 213, 188, 0.5);
+    }
+
+    .offer-card.locked-card {
+      box-shadow: inset 0 0 0 2px rgba(184, 50, 39, 0.45);
+    }
+
+    .offer-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .offer-icon {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      border-radius: 6px;
+      border: 1.5px solid rgba(47, 58, 61, 0.2);
+      background: rgba(239, 231, 214, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .offer-icon svg { width: 30px; height: 30px; }
+
+    .offer-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .offer-name {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .offer-tags {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 2px;
+      flex-wrap: wrap;
+    }
+
+    .tier-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 3px;
+      color: #fff;
+    }
+
+    .kind-badge {
+      font-size: 10px;
+      color: var(--ink-mid);
+      background: rgba(47, 58, 61, 0.08);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .offer-stats {
+      flex: 1;
+      font-size: 11.5px;
+      line-height: 1.48;
+      color: var(--ink-dark);
+      min-height: 62px;
+    }
+
+    .stat-pos { color: var(--jade); font-weight: 600; }
+    .stat-neg { color: var(--vermilion); font-weight: 600; }
+    .stat-note { color: var(--ink-mid); font-size: 11px; margin-top: 2px; }
+
+    .offer-footer {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .offer-footer .btn-buy { flex: 1; padding: 6px 8px; font-size: 12px; }
+
+    .btn-lock {
+      padding: 6px 8px;
+      font-size: 12px;
+      min-width: 52px;
+    }
+
+    .btn-lock.is-locked {
+      background: rgba(184, 50, 39, 0.14);
+      border-color: var(--vermilion);
+      color: var(--vermilion);
+    }
+
+    /* Equipped 6 weapon slots */
+    .weapon-slots-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    .weapon-slot-card {
+      background: #fdf9f0;
+      border: 1.5px solid rgba(47, 58, 61, 0.28);
+      border-radius: 6px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      min-height: 124px;
+      position: relative;
+      transition: all 0.14s ease;
+    }
+
+    .weapon-slot-card.empty {
+      border-style: dashed;
+      background: rgba(47, 58, 61, 0.04);
+      justify-content: center;
+      color: var(--ink-mid);
+      font-size: 11px;
+    }
+
+    .weapon-slot-card.mergeable {
+      box-shadow: 0 0 0 2px rgba(216, 159, 49, 0.55);
+      background: #fffdf5;
+    }
+
+    .weapon-slot-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(239, 231, 214, 0.7);
+    }
+
+    .weapon-slot-icon svg { width: 28px; height: 28px; }
+
+    .weapon-slot-name {
+      font-family: var(--font-serif);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .weapon-slot-actions {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+      margin-top: auto;
+    }
+
+    .weapon-slot-actions button {
+      flex: 1;
+      padding: 3px 4px;
+      font-size: 11px;
+      border-radius: 4px;
+    }
+
+    /* Passive Items strip */
+    .items-tray {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 44px;
+      padding: 6px 8px;
+      background: rgba(47, 58, 61, 0.05);
+      border: 1px solid rgba(47, 58, 61, 0.16);
+      border-radius: 6px;
+      align-items: center;
+    }
+
+    .item-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      background: #fffdf8;
+      border: 1.5px solid rgba(47, 58, 61, 0.28);
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: default;
+    }
+
+    .item-chip svg { width: 16px; height: 16px; }
+
+    .item-count {
+      font-size: 11px;
+      color: var(--vermilion);
+      font-weight: 700;
+    }
+
+    /* Right Stats Sidebar */
+    .shop-right {
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 252, 245, 0.78);
+      border: 1.5px solid rgba(47, 58, 61, 0.24);
+      border-radius: 7px;
+      padding: 12px 14px;
+      min-height: 0;
+    }
+
+    .stats-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin: 6px 0 12px;
+      padding-right: 4px;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      border-radius: 4px;
+      background: rgba(239, 231, 214, 0.55);
+      font-size: 12.5px;
+      cursor: help;
+    }
+
+    .stat-row:hover { background: rgba(226, 213, 188, 0.85); }
+
+    .stat-row-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--ink-dark);
+    }
+
+    .stat-row-val {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-black);
+    }
+
+    .stat-row-val.positive { color: var(--jade); }
+    .stat-row-val.negative { color: var(--vermilion); }
+
+    /* ================= PAUSE & END MODALS ================= */
+    .compact-modal {
+      width: min(500px, 92vw);
+      padding: 26px 28px;
+      gap: 16px;
+      text-align: center;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      text-align: left;
+    }
+
+    .summary-item {
+      background: rgba(255, 252, 245, 0.82);
+      border: 1px solid rgba(47, 58, 61, 0.22);
+      border-radius: 5px;
+      padding: 9px 12px;
+    }
+
+    .summary-label { font-size: 11px; color: var(--ink-mid); }
+    .summary-val { font-size: 18px; font-weight: 700; color: var(--ink-black); margin-top: 2px; }
+
+    .modal-btn-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    /* ================= FLOATING TOOLTIP & TOAST ================= */
+    #tooltip {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none;
+      max-width: 260px;
+      padding: 9px 12px;
+      background: rgba(26, 33, 35, 0.95);
+      color: #f7f1e3;
+      border: 1px solid rgba(216, 159, 49, 0.65);
+      border-radius: 6px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      font-size: 12px;
+      line-height: 1.5;
+      display: none;
+    }
+
+    #tooltip .tt-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: #f6d58e;
+      margin-bottom: 3px;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 70;
+      padding: 9px 18px;
+      background: rgba(30, 36, 38, 0.92);
+      color: #fffaf0;
+      border: 1px solid rgba(224, 168, 56, 0.7);
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(47, 58, 61, 0.25); border-radius: 99px; }
+
+    @media (max-width: 960px) {
+      .shop-box { height: auto; max-height: 94vh; overflow-y: auto; }
+      .shop-body { grid-template-columns: 1fr; overflow: visible; }
+      .shop-left { overflow: visible; }
+      .shop-offers-grid { grid-template-columns: repeat(2, 1fr); }
+      .weapon-slots-grid { grid-template-columns: repeat(3, 1fr); }
+      .upgrade-grid { grid-template-columns: repeat(2, 1fr); }
+      .char-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      #hud { padding: 10px 10px; }
+      .hud-player { min-width: 165px; padding: 7px 9px; gap: 5px; }
+      .realm-tag { font-size: 14px; }
+      .stone-counter { font-size: 13px; padding: 1px 7px; }
+      .hud-center { min-width: 104px; padding: 6px 10px; }
+      .wave-title { font-size: 12px; letter-spacing: 1px; }
+      .wave-timer { font-size: 26px; }
+      .hud-mini-stats { display: none; }
+      .hud-btn { padding: 7px 10px; font-size: 12px; }
+      .hud-weapon-pip { width: 30px; height: 30px; }
+      .hud-weapon-pip svg { width: 20px; height: 20px; }
+      .hud-controls-tip { font-size: 11px; padding: 4px 8px; }
+      .title-card { padding: 18px 16px; gap: 14px; overflow-y: auto; }
+      .title-main { font-size: 34px; letter-spacing: 6px; }
+      .title-footer { flex-direction: column; align-items: stretch; text-align: center; }
+      .shop-box { padding: 12px 12px; }
+      .shop-topbar { flex-direction: column; align-items: stretch; }
+      .shop-actions-top { justify-content: space-between; }
+      .shop-offers-grid { grid-template-columns: 1fr; }
+      .weapon-slot-actions button { min-height: 28px; }
+      .levelup-box { padding: 16px 14px; overflow-y: auto; }
+      .upgrade-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .modal-title { font-size: 21px; }
+      .wave-banner-text { font-size: 28px; letter-spacing: 4px; padding: 8px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ================= COMBAT HUD ================= -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-panel hud-player">
+        <div class="hud-player-header">
+          <div class="realm-tag">
+            <span class="seal-mini" id="hud-char-badge">剑修</span>
+            <span id="hud-realm-text">炼气一层</span>
+          </div>
+          <div class="stone-counter" id="hud-stone-pill">
+            <span>◈</span>
+            <span id="hud-stones">0</span>
+          </div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">气血</span>
+          <div class="bar-track">
+            <div class="bar-fill hp-trail" id="hud-hp-trail" style="width:100%"></div>
+            <div class="bar-fill hp-main" id="hud-hp-fill" style="width:100%"></div>
+            <div class="bar-text" id="hud-hp-text">80 / 80</div>
+          </div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">修为</span>
+          <div class="bar-track xp-track">
+            <div class="bar-fill xp-main" id="hud-xp-fill" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-panel hud-center">
+        <div class="wave-title" id="hud-wave-title">第一波 · 秘境初入</div>
+        <div class="wave-timer" id="hud-timer">25</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-panel hud-mini-stats">
+          <div>斩妖：<strong id="hud-kills">0</strong></div>
+          <div>灵脉：<strong id="hud-vein">+8</strong> 灵石/波</div>
+        </div>
+        <button class="hud-btn" id="btn-pause" title="暂停 (ESC / P)">⏸ 暂停</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-panel hud-weapons-strip" id="hud-weapons-strip"></div>
+      <div class="hud-panel hud-controls-tip" id="hud-controls-tip">移动：<span class="kbd">WASD</span> / <span class="kbd">方向键</span>　暂停：<span class="kbd">ESC</span></div>
+    </div>
+  </div>
+
+  <div class="wave-banner" id="wave-banner">
+    <div class="wave-banner-text" id="wave-banner-text">第一波</div>
+    <div class="wave-banner-sub" id="wave-banner-sub">妖潮涌动 · 谨守灵台</div>
+  </div>
+
+  <!-- ================= TITLE OVERLAY ================= -->
+  <div id="title-overlay" class="overlay">
+    <div class="scroll-box title-card">
+      <div class="title-header">
+        <div class="title-main">
+          <span>散修求生录</span>
+          <span class="title-seal">修仙</span>
+        </div>
+        <div class="title-sub">云海演武 · 御剑斩妖 · 坊市合炼</div>
+      </div>
+
+      <div>
+        <div class="section-heading">
+          <div class="section-title">择定出身</div>
+          <span style="font-size:12px;color:var(--ink-mid)">MVP 版本 · 首批开放剑修</span>
+        </div>
+        <div class="char-grid" id="char-grid"></div>
+      </div>
+
+      <div class="title-footer">
+        <div class="controls-summary">
+          <div>电脑 <span class="kbd">WASD</span>/<span class="kbd">方向键</span> 走位，手机按住屏幕滑动操控摇杆</div>
+          <div>法宝自动索敌攻伐，波次结束后入坊市购宝、合炼升阶</div>
+        </div>
+        <button class="btn btn-primary" id="btn-start-game" style="padding:12px 28px;font-size:16px;">踏入秘境 ⚔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LEVEL UP OVERLAY ================= -->
+  <div id="levelup-overlay" class="overlay hidden">
+    <div class="scroll-box levelup-box">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>境界突破</span>
+          <span class="seal-mini" id="levelup-badge">炼气二层</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:13px;color:var(--ink-mid)">待择道果：<strong id="levelup-pending" style="color:var(--vermilion)">1</strong></span>
+          <button class="btn btn-paper btn-sm" id="btn-levelup-reroll">重悟道果 (◈ <span id="levelup-reroll-cost">3</span>)</button>
+        </div>
+      </div>
+      <div class="upgrade-grid" id="upgrade-grid"></div>
+    </div>
+  </div>
+
+  <!-- ================= SHOP OVERLAY (坊市) ================= -->
+  <div id="shop-overlay" class="overlay hidden">
+    <div class="scroll-box shop-box">
+      <div class="shop-topbar">
+        <div class="shop-title-group">
+          <div class="modal-title" style="font-size:25px;">
+            <span>云海坊市</span>
+            <span class="seal-mini" id="shop-wave-badge">第 1 波休整</span>
+          </div>
+          <span class="shop-wave-income" id="shop-income-badge">灵脉生财 +8 灵石</span>
+        </div>
+        <div class="shop-actions-top">
+          <div class="shop-stones-big"><span>◈</span><span id="shop-stones">0</span></div>
+          <button class="btn btn-paper" id="btn-shop-reroll">刷新货架 (◈ <span id="shop-reroll-cost">2</span>)</button>
+        </div>
+      </div>
+
+      <div class="shop-body">
+        <div class="shop-left">
+          <div>
+            <div class="section-heading">
+              <div class="section-title">坊市奇珍</div>
+              <span style="font-size:11.5px;color:var(--ink-mid)">可锁定心仪宝物留至下波，同阶同名法宝可合炼升阶</span>
+            </div>
+            <div class="shop-offers-grid" id="shop-offers-grid"></div>
+          </div>
+
+          <div>
+            <div class="section-heading">
+              <div class="section-title">
+                <span>本命法宝</span>
+                <span style="font-size:12px;font-family:var(--font-sans);color:var(--ink-mid)" id="weapon-count-label">(1 / 6)</span>
+              </div>
+              <div class="synergy-list" id="synergy-list"></div>
+            </div>
+            <div class="weapon-slots-grid" id="weapon-slots-grid"></div>
+          </div>
+
+          <div>
+            <div class="section-heading">
+              <div class="section-title" style="font-size:16px;">已得丹药与功法</div>
+            </div>
+            <div class="items-tray" id="items-tray"></div>
+          </div>
+        </div>
+
+        <div class="shop-right">
+          <div class="section-heading" style="margin-bottom:2px;">
+            <div class="section-title" style="font-size:17px;">修仙属性</div>
+            <span style="font-size:11px;color:var(--ink-mid)" id="shop-realm-label">炼气一层</span>
+          </div>
+          <div class="stats-list" id="shop-stats-list"></div>
+          <button class="btn btn-primary" id="btn-next-wave" style="width:100%;padding:12px;font-size:15px;">迎战第 2 波 ⚔</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PAUSE OVERLAY ================= -->
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="scroll-box compact-modal">
+      <div class="modal-title" style="justify-content:center;">暂歇灵台</div>
+      <div class="stats-list" id="pause-stats-list" style="max-height:280px;text-align:left;"></div>
+      <div class="modal-btn-row">
+        <button class="btn btn-primary" id="btn-resume">继续问道</button>
+        <button class="btn btn-paper" id="btn-pause-restart">重入轮回</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= END OVERLAY (GAME OVER / VICTORY) ================= -->
+  <div id="end-overlay" class="overlay hidden">
+    <div class="scroll-box compact-modal">
+      <div class="modal-title" id="end-title" style="justify-content:center;">道消身陨</div>
+      <div id="end-subtitle" style="font-size:13px;color:var(--ink-mid);">漫漫仙途多劫难，重整旗鼓再求长生</div>
+      <div class="summary-grid" id="end-summary"></div>
+      <div class="modal-btn-row">
+        <button class="btn btn-gold hidden" id="btn-continue-endless">继续无尽秘境</button>
+        <button class="btn btn-primary" id="btn-restart">再入轮回</button>
+        <button class="btn btn-paper" id="btn-back-title">返回仙门</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tooltip"></div>
+  <div id="toast"></div>
+
+  <!-- =========================================================================
+       MODULE 1: 游戏数值与内容配置表（与核心逻辑完全解耦，便于自由改数值与扩展）
+       ========================================================================= -->
+  <script id="game-config">
+    window.GAME_CONFIG = {
+      ARENA: {
+        width: 1520,
+        height: 1040,
+        wallMargin: 36,
+      },
+
+      MAX_WEAPON_SLOTS: 6,
+      VICTORY_WAVE: 10,
+
+      REALM_NAMES: [
+        "炼气一层", "炼气二层", "炼气三层", "炼气四层", "炼气五层",
+        "炼气六层", "炼气七层", "炼气八层", "炼气九层", "炼气大圆满",
+        "筑基初期", "筑基中期", "筑基后期", "筑基圆满",
+        "金丹初期", "金丹中期", "金丹后期", "元婴初成", "化神真君"
+      ],
+
+      // 品阶配置：凡品 -> 灵品 -> 宝品 -> 仙品
+      TIERS: {
+        1: { id: 1, name: "凡品", color: "#556862", bg: "#eef2ef", glow: "rgba(92, 122, 114, 0.45)", swordCore: "#c7f5eb", swordTrail: "#4ca696", boltColor: "#54a0c4" },
+        2: { id: 2, name: "灵品", color: "#256d96", bg: "#eaf3f8", glow: "rgba(40, 128, 184, 0.55)", swordCore: "#d8f3ff", swordTrail: "#38a3e0", boltColor: "#4da6ff" },
+        3: { id: 3, name: "宝品", color: "#7f3ca3", bg: "#f4ecf9", glow: "rgba(148, 72, 196, 0.6)",  swordCore: "#f5dcff", swordTrail: "#a855e0", boltColor: "#b86bff" },
+        4: { id: 4, name: "仙品", color: "#c43f26", bg: "#fbf0ec", glow: "rgba(224, 112, 48, 0.72)", swordCore: "#fff4c2", swordTrail: "#f07c29", boltColor: "#ffb833" },
+      },
+
+      // 属性元数据定义
+      STAT_DEFS: [
+        { key: "maxHp",       name: "气血", icon: "♥", unit: "",    fmt: v => Math.round(v), desc: "最大生命值。归零则道消身陨。" },
+        { key: "hpRegen",     name: "回元", icon: "✦", unit: "/秒", fmt: v => v.toFixed(1),  desc: "每秒自动恢复的气血值。" },
+        { key: "spiritPower", name: "灵力", icon: "✧", unit: "",    fmt: v => Math.round(v), desc: "提升远程/法术/飞剑类法宝的伤害。" },
+        { key: "might",       name: "外功", icon: "⚔", unit: "",    fmt: v => Math.round(v), desc: "提升近战类法宝与炼体招式的伤害。" },
+        { key: "attackSpeed", name: "攻速", icon: "⚡", unit: "%",   fmt: v => `${v >= 0 ? "+" : ""}${Math.round(v)}%`, desc: "提高所有法宝的御使与施法频率。" },
+        { key: "critChance",  name: "神识", icon: "◎", unit: "%",   fmt: v => `${Math.round(v)}%`, desc: "暴击概率。触发暴击时造成高额伤害并伴有震击。" },
+        { key: "agility",     name: "身法", icon: "≋", unit: "",    fmt: v => `${Math.round(v)}`, desc: "每点身法提升 2% 移动速度与 1.5% 闪避率（闪避上限 60%）。" },
+        { key: "range",       name: "范围", icon: "◯", unit: "",    fmt: v => `${v >= 0 ? "+" : ""}${Math.round(v)}`, desc: "同时增加法宝索敌射程、雷法范围与灵石吸附半径。" },
+        { key: "luck",        name: "气运", icon: "❖", unit: "",    fmt: v => Math.round(v), desc: "提升高品阶法宝/丹药刷新概率，以及聚灵珠、灵果的掉落率。" },
+        { key: "spiritVein",  name: "灵脉", icon: "◈", unit: "/波", fmt: v => Math.round(v), desc: "每波结束时自动产出等量灵石，且随波次略有滋长。" },
+        { key: "armor",       name: "护体", icon: "⛨", unit: "",    fmt: v => Math.round(v), desc: "护体罡气，按比例减免受到的妖兽伤害。" },
+      ],
+
+      // 出身/职业配置（MVP开放剑修，预留体修与符修数据结构）
+      CHARACTERS: [
+        {
+          id: "sword_cultivator",
+          name: "剑修",
+          title: "青冥御剑客",
+          unlocked: true,
+          desc: "以气御剑，十步杀妖。擅长高频率远程穿透打击，但根骨气血偏低。",
+          startingWeapons: [{ id: "flying_sword", tier: 1 }],
+          traits: [
+            { text: "开局携带【凡品 · 青冥飞剑】", positive: true },
+            { text: "灵力 +4，御剑攻速 +15%，神识 +10%", positive: true },
+            { text: "气血上限偏低（80 点）", positive: false },
+          ],
+          baseStats: {
+            maxHp: 80,
+            hpRegen: 0.5,
+            spiritPower: 4,
+            might: 0,
+            attackSpeed: 15,
+            critChance: 10,
+            agility: 5,
+            range: 10,
+            luck: 5,
+            spiritVein: 8,
+            armor: 0,
+          },
+          visual: {
+            robeColor: "#dce8e4",
+            trimColor: "#2b678c",
+            hatColor: "#b89f74",
+          },
+        },
+        {
+          id: "body_cultivator",
+          name: "体修",
+          title: "玄铁镇岳身",
+          unlocked: false,
+          desc: "淬炼肉身，以力破巧。高气血与护体反伤，擅长拳套与重剑横扫。",
+          startingWeapons: [],
+          traits: [
+            { text: "气血 +50，护体 +6，外功 +6", positive: true },
+            { text: "受击时触发罡气反震", positive: true },
+            { text: "后续版本开放", positive: false },
+          ],
+          baseStats: {
+            maxHp: 130, hpRegen: 1.5, spiritPower: 0, might: 6,
+            attackSpeed: 0, critChance: 5, agility: 2, range: -10,
+            luck: 3, spiritVein: 6, armor: 6,
+          },
+        },
+        {
+          id: "talisman_cultivator",
+          name: "符修",
+          title: "九霄绘符师",
+          unlocked: false,
+          desc: "挥毫引雷，覆压八荒。高范围与元素爆发，但身法略显滞重。",
+          startingWeapons: [],
+          traits: [
+            { text: "范围 +45，灵力 +5，气运 +8", positive: true },
+            { text: "符箓与阵法类法宝伤害提升", positive: true },
+            { text: "后续版本开放", positive: false },
+          ],
+          baseStats: {
+            maxHp: 90, hpRegen: 0.6, spiritPower: 5, might: 0,
+            attackSpeed: 5, critChance: 8, agility: -2, range: 45,
+            luck: 8, spiritVein: 10, armor: 1,
+          },
+        },
+      ],
+
+      // 法宝流派羁绊（类似土豆兄弟武器类型加成）
+      TAG_BONUSES: {
+        "剑器": [
+          { count: 2, label: "双剑合璧", stats: { attackSpeed: 8, critChance: 4 }, desc: "攻速 +8%，神识 +4%" },
+          { count: 4, label: "四象剑阵", stats: { attackSpeed: 18, critChance: 10, spiritPower: 4 }, desc: "攻速 +18%，神识 +10%，灵力 +4" },
+          { count: 6, label: "万剑归宗", stats: { attackSpeed: 30, critChance: 18, spiritPower: 10 }, desc: "攻速 +30%，神识 +18%，灵力 +10" },
+        ],
+        "符箓": [
+          { count: 2, label: "双符引灵", stats: { range: 20, spiritPower: 3 }, desc: "范围 +20，灵力 +3" },
+          { count: 4, label: "天雷符阵", stats: { range: 45, spiritPower: 8, luck: 6 }, desc: "范围 +45，灵力 +8，气运 +6" },
+          { count: 6, label: "九霄神雷", stats: { range: 75, spiritPower: 16, luck: 12 }, desc: "范围 +75，灵力 +16，气运 +12" },
+        ],
+      },
+
+      // 法宝配置表（支持按品阶扩展，逻辑完全按 attackType 驱动）
+      WEAPONS: {
+        flying_sword: {
+          id: "flying_sword",
+          name: "青冥飞剑",
+          icon: "sword",
+          tags: ["剑器", "远程", "穿透"],
+          attackType: "sword_pierce",
+          desc: "御剑穿刺索敌，留下青冥残影并穿透路径上的妖兽。",
+          knockback: 110,
+          tiers: {
+            1: { baseDamage: 15, spiritScale: 1.25, mightScale: 0, cooldown: 0.86, range: 350, pierce: 2, critMult: 1.85, price: 16, bonusText: "穿透 2 名妖兽" },
+            2: { baseDamage: 25, spiritScale: 1.55, mightScale: 0, cooldown: 0.78, range: 385, pierce: 3, critMult: 1.95, price: 32, bonusText: "穿透 3 名妖兽" },
+            3: { baseDamage: 40, spiritScale: 1.95, mightScale: 0, cooldown: 0.69, range: 420, pierce: 4, critMult: 2.10, price: 62, bonusText: "穿透 4 名妖兽 · 剑气加宽" },
+            4: { baseDamage: 65, spiritScale: 2.50, mightScale: 0, cooldown: 0.58, range: 465, pierce: 6, critMult: 2.30, price: 118, bonusText: "穿透 6 名妖兽 · 暴击迸发剑气波" },
+          },
+        },
+        thunder_talisman: {
+          id: "thunder_talisman",
+          name: "九霄雷符",
+          icon: "talisman",
+          tags: ["符箓", "雷法", "弹射"],
+          attackType: "chain_lightning",
+          desc: "催动符纹引动落雷，在妖群间连锁弹射并炸开雷环。",
+          knockback: 75,
+          tiers: {
+            1: { baseDamage: 13, spiritScale: 1.15, mightScale: 0, cooldown: 1.14, range: 320, chains: 2, chainRange: 145, aoeRadius: 44, critMult: 1.80, price: 18, bonusText: "连锁弹射 2 次 · 落雷溅射" },
+            2: { baseDamage: 22, spiritScale: 1.45, mightScale: 0, cooldown: 1.04, range: 350, chains: 3, chainRange: 165, aoeRadius: 54, critMult: 1.90, price: 36, bonusText: "连锁弹射 3 次 · 落雷溅射" },
+            3: { baseDamage: 36, spiritScale: 1.85, mightScale: 0, cooldown: 0.93, range: 385, chains: 4, chainRange: 185, aoeRadius: 66, critMult: 2.05, price: 68, bonusText: "连锁弹射 4 次 · 大范围雷爆" },
+            4: { baseDamage: 58, spiritScale: 2.35, mightScale: 0, cooldown: 0.80, range: 425, chains: 6, chainRange: 215, aoeRadius: 82, critMult: 2.25, price: 126, bonusText: "连锁弹射 6 次 · 九霄雷域" },
+          },
+        },
+      },
+
+      // 丹药与功法（被动道具池）
+      ITEMS: [
+        { id: "peiyuan_pill",   name: "培元丹",     tier: 1, kind: "丹药", icon: "pill",     price: 14, stats: { maxHp: 16, hpRegen: 0.4 }, desc: "固本培元，温养丹田。" },
+        { id: "sword_whet",     name: "淬剑灵石",   tier: 1, kind: "灵材", icon: "gem",      price: 16, stats: { spiritPower: 3, attackSpeed: 6 }, desc: "以灵石淬锋，御剑更疾。" },
+        { id: "wind_boots",     name: "清风履",     tier: 1, kind: "法器", icon: "boot",     price: 15, stats: { agility: 3, range: 15 }, desc: "足底生风，进退自如。" },
+        { id: "jade_pendant",   name: "凝神玉佩",   tier: 1, kind: "玉饰", icon: "jade",     price: 16, stats: { critChance: 6, luck: 4 }, desc: "澄澈神识，洞悉妖兽破绽。" },
+        { id: "vein_scroll",    name: "聚灵玉简",   tier: 1, kind: "功法", icon: "scroll",   price: 15, stats: { spiritVein: 8, range: 12 }, desc: "引地脉灵气，每波多获灵石。" },
+        { id: "iron_mirror",    name: "玄铁护心镜", tier: 1, kind: "法器", icon: "shield",   price: 17, stats: { armor: 3, maxHp: 12, agility: -1 }, desc: "沉重玄铁，护体减伤但略滞身法。" },
+        { id: "lotus_manual",   name: "青莲剑诀",   tier: 2, kind: "功法", icon: "scroll",   price: 30, stats: { spiritPower: 6, attackSpeed: 10, maxHp: -10 }, desc: "舍身求剑，锋芒毕露。" },
+        { id: "thunder_core",   name: "紫霄雷核",   tier: 2, kind: "灵材", icon: "orb",      price: 32, stats: { spiritPower: 5, range: 35, critChance: 5 }, desc: "蕴含雷霆真意，大幅拓宽攻伐范围。" },
+        { id: "spring_dew",     name: "回春灵露",   tier: 2, kind: "丹药", icon: "gourd",    price: 28, stats: { hpRegen: 1.4, maxHp: 20 }, desc: "灵泉甘露，战中气血绵绵不绝。" },
+        { id: "bagua_compass",  name: "太极八卦盘", tier: 2, kind: "法器", icon: "bagua",    price: 32, stats: { luck: 10, spiritVein: 12, armor: 2 }, desc: "趋吉避凶，坊市多遇珍稀宝物。" },
+        { id: "shrink_step",    name: "缩地成寸符", tier: 3, kind: "秘术", icon: "talisman", price: 54, stats: { agility: 6, attackSpeed: 12, range: 25 }, desc: "咫尺天涯，身形如电。" },
+        { id: "blood_sutra",    name: "嗜血魔功",   tier: 3, kind: "禁术", icon: "scroll",   price: 52, stats: { spiritPower: 11, critChance: 10, hpRegen: -0.8 }, desc: "损元气以换滔天杀意，慎修之。" },
+        { id: "nine_turn_pill", name: "九转金丹",   tier: 4, kind: "仙丹", icon: "pill",     price: 92, stats: { maxHp: 45, hpRegen: 2.0, armor: 4, spiritPower: 6 }, desc: "脱胎换骨，仙道可期。" },
+        { id: "treasure_bowl",  name: "先天聚宝盆", tier: 4, kind: "仙宝", icon: "orb",      price: 88, stats: { spiritVein: 28, luck: 22, range: 45 }, desc: "日进斗金，气运加身。" },
+      ],
+
+      // 境界突破（升级赐福选项）
+      UPGRADE_CARDS: [
+        { id: "up_hp",    name: "炼体筑基", stat: "maxHp",       icon: "♥", values: { 1: 14, 2: 24, 3: 38, 4: 58 }, hint: "夯实气血根基" },
+        { id: "up_regen", name: "吐纳回元", stat: "hpRegen",     icon: "✦", values: { 1: 0.6, 2: 1.1, 3: 1.8, 4: 2.8 }, hint: "周天吐纳，伤势自愈" },
+        { id: "up_sp",    name: "御灵增威", stat: "spiritPower", icon: "✧", values: { 1: 3, 2: 5, 3: 8, 4: 13 }, hint: "显著提升飞剑与雷符威力" },
+        { id: "up_spd",   name: "御剑疾行", stat: "attackSpeed", icon: "⚡", values: { 1: 7, 2: 12, 3: 19, 4: 28 }, hint: "加快法宝攻伐节奏" },
+        { id: "up_crit",  name: "神识通明", stat: "critChance",  icon: "◎", values: { 1: 5, 2: 9, 3: 14, 4: 22 }, hint: "灵识如炬，频发会心一击" },
+        { id: "up_agi",   name: "御风凌波", stat: "agility",     icon: "≋", values: { 1: 2, 2: 4, 3: 6, 4: 9 }, hint: "提升移速与闪避身法" },
+        { id: "up_range", name: "灵域扩张", stat: "range",       icon: "◯", values: { 1: 20, 2: 35, 3: 55, 4: 85 }, hint: "拓展攻击射程与吸灵范围" },
+        { id: "up_luck",  name: "天命气运", stat: "luck",        icon: "❖", values: { 1: 5, 2: 9, 3: 15, 4: 24 }, hint: "坊市更易刷出高阶珍宝" },
+        { id: "up_vein",  name: "灵脉滋养", stat: "spiritVein",  icon: "◈", values: { 1: 6, 2: 11, 3: 18, 4: 28 }, hint: "每波结束收获更多灵石" },
+        { id: "up_armor", name: "金刚护体", stat: "armor",       icon: "⛨", values: { 1: 2, 2: 4, 3: 6, 4: 10 }, hint: "凝聚罡气减免妖兽伤害" },
+      ],
+
+      // 妖兽敌人配置（3种核心类型：追击型、冲锋型、远程吐息型）
+      ENEMIES: {
+        chaser_wolf: {
+          id: "chaser_wolf",
+          name: "噬灵妖狼",
+          ai: "chaser",
+          hp: 25,
+          speed: 112,
+          damage: 9,
+          radius: 15,
+          stoneCount: 1,
+          stoneValue: 2,
+          xpValue: 4,
+          color: "#2b3538",
+          accent: "#c9382e",
+          hpGrowth: 0.30,
+          dmgGrowth: 0.14,
+        },
+        charger_bull: {
+          id: "charger_bull",
+          name: "煞气铁牛",
+          ai: "charger",
+          hp: 58,
+          speed: 78,
+          chargeSpeed: 375,
+          triggerDist: 330,
+          windupTime: 0.85,
+          chargeTime: 0.56,
+          recoverTime: 0.85,
+          damage: 15,
+          radius: 21,
+          stoneCount: 2,
+          stoneValue: 3,
+          xpValue: 7,
+          color: "#38282a",
+          accent: "#e34a33",
+          hpGrowth: 0.34,
+          dmgGrowth: 0.15,
+        },
+        ranged_toad: {
+          id: "ranged_toad",
+          name: "蚀骨毒蟾",
+          ai: "ranged",
+          hp: 36,
+          speed: 68,
+          preferredDist: 260,
+          fireCooldown: 2.55,
+          windupTime: 0.55,
+          projSpeed: 225,
+          projRadius: 7,
+          damage: 10,
+          projDamage: 11,
+          radius: 17,
+          stoneCount: 2,
+          stoneValue: 2,
+          xpValue: 6,
+          color: "#2d4039",
+          accent: "#55c78b",
+          hpGrowth: 0.28,
+          dmgGrowth: 0.14,
+        },
+      },
+
+      // 波次编排配置（波次1即循序渐进展示3类妖兽，便于快速体验完整玩法）
+      WAVES: [
+        { wave: 1,  title: "秘境初入", duration: 25, spawnInterval: 1.35, maxEnemies: 18, schedule: [
+          { at: 0,  weights: { chaser_wolf: 10 } },
+          { at: 8,  weights: { chaser_wolf: 8, charger_bull: 2 } },
+          { at: 14, weights: { chaser_wolf: 7, charger_bull: 2, ranged_toad: 2 } },
+        ]},
+        { wave: 2,  title: "兽影频现", duration: 30, spawnInterval: 1.12, maxEnemies: 24, schedule: [
+          { at: 0,  weights: { chaser_wolf: 8, charger_bull: 2, ranged_toad: 2 } },
+          { at: 14, weights: { chaser_wolf: 7, charger_bull: 3, ranged_toad: 3 } },
+        ]},
+        { wave: 3,  title: "煞气冲霄", duration: 35, spawnInterval: 0.96, maxEnemies: 30, schedule: [
+          { at: 0,  weights: { chaser_wolf: 7, charger_bull: 3, ranged_toad: 3 } },
+          { at: 16, weights: { chaser_wolf: 6, charger_bull: 4, ranged_toad: 4 } },
+        ]},
+        { wave: 4,  title: "毒雾妖潮", duration: 40, spawnInterval: 0.85, maxEnemies: 36, schedule: [
+          { at: 0,  weights: { chaser_wolf: 6, charger_bull: 3, ranged_toad: 5 } },
+          { at: 18, weights: { chaser_wolf: 6, charger_bull: 4, ranged_toad: 5 } },
+        ]},
+        { wave: 5,  title: "蛮牛踏阵", duration: 45, spawnInterval: 0.76, maxEnemies: 42, schedule: [
+          { at: 0,  weights: { chaser_wolf: 5, charger_bull: 5, ranged_toad: 4 } },
+          { at: 20, weights: { chaser_wolf: 5, charger_bull: 6, ranged_toad: 4 } },
+        ]},
+        { wave: 6,  title: "妖群合围", duration: 45, spawnInterval: 0.68, maxEnemies: 48, schedule: [
+          { at: 0,  weights: { chaser_wolf: 6, charger_bull: 4, ranged_toad: 5 } },
+        ]},
+        { wave: 7,  title: "百妖夜行", duration: 50, spawnInterval: 0.60, maxEnemies: 54, schedule: [
+          { at: 0,  weights: { chaser_wolf: 6, charger_bull: 5, ranged_toad: 5 } },
+        ]},
+        { wave: 8,  title: "玄冥煞劫", duration: 50, spawnInterval: 0.54, maxEnemies: 60, schedule: [
+          { at: 0,  weights: { chaser_wolf: 5, charger_bull: 5, ranged_toad: 6 } },
+        ]},
+        { wave: 9,  title: "天地同悲", duration: 55, spawnInterval: 0.48, maxEnemies: 66, schedule: [
+          { at: 0,  weights: { chaser_wolf: 5, charger_bull: 6, ranged_toad: 6 } },
+        ]},
+        { wave: 10, title: "秘境终劫", duration: 60, spawnInterval: 0.43, maxEnemies: 74, schedule: [
+          { at: 0,  weights: { chaser_wolf: 5, charger_bull: 6, ranged_toad: 6 } },
+        ]},
+      ],
+
+      // 第11波及之后的无尽模式自动配置生成
+      getWaveConfig(waveNum) {
+        if (waveNum <= this.WAVES.length) return this.WAVES[waveNum - 1];
+        return {
+          wave: waveNum,
+          title: "无尽妖劫",
+          duration: 60,
+          spawnInterval: Math.max(0.24, 0.43 - (waveNum - 10) * 0.025),
+          maxEnemies: Math.min(110, 74 + (waveNum - 10) * 6),
+          schedule: [{ at: 0, weights: { chaser_wolf: 5, charger_bull: 6, ranged_toad: 6 } }],
+        };
+      },
+    };
+  </script>
+
+  <!-- =========================================================================
+       MODULE 2: 水墨国风程序化绘制器 & SVG 图标库
+       ========================================================================= -->
+  <script id="game-renderer">
+    window.GameRenderer = (function () {
+      const CFG = window.GAME_CONFIG;
+
+      // 兼容不支持原生 CanvasRenderingContext2D.roundRect 的旧版浏览器
+      function traceRoundRect(ctx, x, y, w, h, r) {
+        if (typeof ctx.roundRect === "function") {
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, r);
+          return;
+        }
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      // 程序化生成宣纸噪点纹理（离屏缓存，保证 60FPS 流畅）
+      let paperPattern = null;
+      function getPaperPattern(ctx) {
+        if (paperPattern) return paperPattern;
+        const tile = document.createElement("canvas");
+        tile.width = 256;
+        tile.height = 256;
+        const tctx = tile.getContext("2d");
+        tctx.fillStyle = "#eee5d2";
+        tctx.fillRect(0, 0, 256, 256);
+
+        // 细微宣纸纤维与墨点
+        for (let i = 0; i < 1800; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          const a = Math.random() * 0.045;
+          tctx.fillStyle = i % 3 === 0 ? `rgba(110, 92, 66, ${a})` : `rgba(255, 252, 244, ${a * 1.4})`;
+          tctx.fillRect(x, y, Math.random() * 3 + 1, 1);
+        }
+        for (let i = 0; i < 45; i++) {
+          tctx.strokeStyle = `rgba(126, 108, 82, ${0.02 + Math.random() * 0.03})`;
+          tctx.lineWidth = 0.7;
+          tctx.beginPath();
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          tctx.moveTo(x, y);
+          tctx.lineTo(x + (Math.random() - 0.5) * 18, y + (Math.random() - 0.5) * 8);
+          tctx.stroke();
+        }
+        paperPattern = ctx.createPattern(tile, "repeat");
+        return paperPattern;
+      }
+
+      // 供 UI 卡片与槽位复用的极简国风 SVG 图标
+      function getIconSVG(type, color = "#2f3a3d") {
+        const svgs = {
+          sword: `<svg viewBox="0 0 36 36" fill="none"><path d="M29 6L24 14L13 25L9 27L11 23L22 12L29 6Z" fill="${color}" fill-opacity="0.22" stroke="${color}" stroke-width="2" stroke-linejoin="round"/><path d="M10 20L16 26" stroke="#b83227" stroke-width="2.4" stroke-linecap="round"/><path d="M7 29L11 25" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="11" r="1.4" fill="${color}"/></svg>`,
+          talisman: `<svg viewBox="0 0 36 36" fill="none"><rect x="10" y="4" width="16" height="28" rx="2" fill="#f7e2a4" stroke="${color}" stroke-width="2"/><path d="M18 9L14 17H19L16 26L23 16H18L21 9H18Z" fill="#b83227"/><path d="M12 7H24M12 29H24" stroke="${color}" stroke-width="1.3" stroke-opacity="0.6"/></svg>`,
+          pill: `<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="19" r="10" fill="${color}" fill-opacity="0.2" stroke="${color}" stroke-width="2"/><path d="M13 15C15 12 20 12 22 14" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="10" r="2.2" fill="#e0a838"/></svg>`,
+          gem: `<svg viewBox="0 0 36 36" fill="none"><polygon points="18,4 29,15 18,32 7,15" fill="${color}" fill-opacity="0.22" stroke="${color}" stroke-width="2" stroke-linejoin="round"/><path d="M7 15H29M18 4L14 15L18 32L22 15L18 4Z" stroke="${color}" stroke-width="1.2" stroke-opacity="0.65"/></svg>`,
+          boot: `<svg viewBox="0 0 36 36" fill="none"><path d="M12 9V21C12 23 10 25 8 26H27C28 22 24 20 20 19V9H12Z" fill="${color}" fill-opacity="0.2" stroke="${color}" stroke-width="2" stroke-linejoin="round"/><path d="M23 12C27 11 29 13 30 15" stroke="#2b7a62" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+          jade: `<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="19" r="10" fill="#3da383" fill-opacity="0.22" stroke="${color}" stroke-width="2"/><circle cx="18" cy="19" r="3.5" fill="#faf5e8" stroke="${color}" stroke-width="1.8"/><path d="M18 5V9" stroke="#b83227" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+          scroll: `<svg viewBox="0 0 36 36" fill="none"><rect x="7" y="9" width="22" height="18" rx="2" fill="#f7edd4" stroke="${color}" stroke-width="2"/><rect x="5" y="7" width="4" height="22" rx="1.5" fill="${color}"/><rect x="27" y="7" width="4" height="22" rx="1.5" fill="${color}"/><path d="M13 15H23M13 20H20" stroke="#b83227" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+          shield: `<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="11" fill="${color}" fill-opacity="0.18" stroke="${color}" stroke-width="2"/><circle cx="18" cy="18" r="6" stroke="${color}" stroke-width="1.5" stroke-dasharray="3 2"/><circle cx="18" cy="18" r="2.2" fill="#b83227"/></svg>`,
+          orb: `<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="9.5" fill="${color}" fill-opacity="0.25" stroke="${color}" stroke-width="2"/><ellipse cx="18" cy="18" rx="14" ry="5" transform="rotate(-25 18 18)" stroke="${color}" stroke-width="1.5" stroke-opacity="0.75"/><circle cx="15" cy="15" r="2" fill="#fff"/></svg>`,
+          gourd: `<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="12" r="5" fill="#e0a838" fill-opacity="0.3" stroke="${color}" stroke-width="2"/><circle cx="18" cy="23" r="8" fill="#e0a838" fill-opacity="0.3" stroke="${color}" stroke-width="2"/><path d="M14 16H22" stroke="#b83227" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+          bagua: `<svg viewBox="0 0 36 36" fill="none"><polygon points="18,4 28,8 32,18 28,28 18,32 8,28 4,18 8,8" fill="${color}" fill-opacity="0.14" stroke="${color}" stroke-width="2"/><circle cx="18" cy="18" r="5.5" stroke="${color}" stroke-width="1.8"/><circle cx="18" cy="15.5" r="1.4" fill="${color}"/><circle cx="18" cy="20.5" r="1.4" fill="#b83227"/></svg>`,
+        };
+        return svgs[type] || svgs.gem;
+      }
+
+      function drawArena(ctx, state, camX, camY, viewW, viewH) {
+        const A = CFG.ARENA;
+
+        // 演武台外侧：青灰云海墨韵底色
+        ctx.fillStyle = "#2b3538";
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        ctx.save();
+        ctx.translate(-camX, -camY);
+
+        // 远景飘动水墨云雾
+        const t = state.time;
+        ctx.fillStyle = "rgba(218, 208, 188, 0.08)";
+        for (let i = 0; i < 10; i++) {
+          const cx = ((i * 290 + t * (10 + (i % 3) * 5)) % (A.width + 600)) - 300;
+          const cy = (i % 2 === 0 ? -110 : A.height + 110) + Math.sin(t * 0.4 + i) * 28;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 170, 52, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 演武台宣纸底面阴影
+        ctx.fillStyle = "rgba(12, 16, 18, 0.42)";
+        ctx.fillRect(14, 18, A.width, A.height);
+
+        // 宣纸主地面
+        ctx.fillStyle = getPaperPattern(ctx);
+        ctx.fillRect(0, 0, A.width, A.height);
+
+        // 柔和边角泛黄晕染
+        const radGrad = ctx.createRadialGradient(
+          A.width * 0.5, A.height * 0.5, A.height * 0.22,
+          A.width * 0.5, A.height * 0.5, A.width * 0.65
+        );
+        radGrad.addColorStop(0, "rgba(255, 250, 240, 0.16)");
+        radGrad.addColorStop(1, "rgba(138, 118, 88, 0.24)");
+        ctx.fillStyle = radGrad;
+        ctx.fillRect(0, 0, A.width, A.height);
+
+        // 演武台石砖淡墨网格
+        ctx.strokeStyle = "rgba(74, 82, 80, 0.075)";
+        ctx.lineWidth = 1;
+        const step = 95;
+        ctx.beginPath();
+        for (let x = step; x < A.width; x += step) {
+          ctx.moveTo(x, 22);
+          ctx.lineTo(x, A.height - 22);
+        }
+        for (let y = step; y < A.height; y += step) {
+          ctx.moveTo(22, y);
+          ctx.lineTo(A.width - 22, y);
+        }
+        ctx.stroke();
+
+        // 演武台中央淡墨太极八卦阵纹
+        const mx = A.width / 2;
+        const my = A.height / 2;
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.strokeStyle = "rgba(56, 68, 70, 0.12)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 220, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, 175, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 八卦八方位刻线
+        for (let i = 0; i < 8; i++) {
+          const ang = (i * Math.PI) / 4;
+          ctx.save();
+          ctx.rotate(ang);
+          ctx.strokeStyle = "rgba(56, 68, 70, 0.13)";
+          ctx.lineWidth = 3;
+          for (let b = 0; b < 3; b++) {
+            const ry = -190 - b * 9;
+            const broken = ((i >> b) & 1) === 1;
+            ctx.beginPath();
+            if (broken) {
+              ctx.moveTo(-18, ry); ctx.lineTo(-4, ry);
+              ctx.moveTo(4, ry);   ctx.lineTo(18, ry);
+            } else {
+              ctx.moveTo(-18, ry); ctx.lineTo(18, ry);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        // 中央极简阴阳弧
+        ctx.beginPath();
+        ctx.arc(0, 0, 62, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, -31, 31, -Math.PI / 2, Math.PI / 2);
+        ctx.arc(0, 31, 31, -Math.PI / 2, Math.PI / 2, true);
+        ctx.stroke();
+        ctx.restore();
+
+        // 地面墨渍残留（击败妖兽后短暂留下，逐渐淡去）
+        for (const d of state.decals) {
+          const alpha = Math.min(1, d.life / d.maxLife) * 0.22;
+          ctx.fillStyle = d.color.replace("ALPHA", alpha.toFixed(3));
+          ctx.beginPath();
+          ctx.ellipse(d.x, d.y, d.r, d.r * 0.65, d.rot, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 演武台双层墨线边界
+        ctx.strokeStyle = "#2b3538";
+        ctx.lineWidth = 6;
+        ctx.strokeRect(3, 3, A.width - 6, A.height - 6);
+        ctx.strokeStyle = "rgba(184, 50, 39, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(14, 14, A.width - 28, A.height - 28);
+
+        // 四个角朱砂回纹饰角
+        const corners = [
+          [22, 22, 1, 1],
+          [A.width - 22, 22, -1, 1],
+          [22, A.height - 22, 1, -1],
+          [A.width - 22, A.height - 22, -1, -1],
+        ];
+        ctx.strokeStyle = "rgba(184, 50, 39, 0.5)";
+        ctx.lineWidth = 2.5;
+        for (const [cx, cy, sx, sy] of corners) {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy + sy * 28);
+          ctx.lineTo(cx, cy);
+          ctx.lineTo(cx + sx * 28, cy);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawSpawnWarnings(ctx, state) {
+        for (const sp of state.spawners) {
+          const p = 1 - sp.timer / sp.duration;
+          const r = 28 - p * 10;
+          ctx.save();
+          ctx.translate(sp.x, sp.y);
+          ctx.strokeStyle = `rgba(184, 50, 39, ${(0.28 + p * 0.55).toFixed(2)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.max(4, r), 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.rotate(state.time * 3.5);
+          ctx.beginPath();
+          ctx.moveTo(-10, 0); ctx.lineTo(10, 0);
+          ctx.moveTo(0, -10); ctx.lineTo(0, 10);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function drawDrops(ctx, state) {
+        const t = state.time;
+        for (const d of state.drops) {
+          const bob = Math.sin(t * 5 + d.phase) * 2.5;
+          ctx.save();
+          ctx.translate(d.x, d.y + bob);
+
+          if (d.type === "spirit_stone") {
+            // 灵石：晶莹青玉棱柱
+            ctx.fillStyle = "rgba(43, 122, 98, 0.22)";
+            ctx.beginPath();
+            ctx.arc(0, 0, 11, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#3bb28e";
+            ctx.strokeStyle = "#183d32";
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(0, -8);
+            ctx.lineTo(6, 0);
+            ctx.lineTo(0, 8);
+            ctx.lineTo(-6, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#d9fff1";
+            ctx.beginPath();
+            ctx.moveTo(0, -5);
+            ctx.lineTo(2.5, -1);
+            ctx.lineTo(0, 1);
+            ctx.lineTo(-2.5, -1);
+            ctx.closePath();
+            ctx.fill();
+          } else if (d.type === "magnet_orb") {
+            // 全屏聚灵珠（吸灵石道具）
+            const pulse = 1 + Math.sin(t * 7) * 0.14;
+            ctx.scale(pulse, pulse);
+            ctx.strokeStyle = "rgba(196, 134, 36, 0.7)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 15, t * 2, t * 2 + Math.PI * 1.4);
+            ctx.stroke();
+
+            const g = ctx.createRadialGradient(-2, -2, 1, 0, 0, 10);
+            g.addColorStop(0, "#fff8d6");
+            g.addColorStop(0.55, "#e0a02b");
+            g.addColorStop(1, "#7f3ca3");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#2b1c36";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = "#3a2507";
+            ctx.font = "bold 10px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("聚灵", 0, -17);
+          } else if (d.type === "heal_fruit") {
+            // 疗伤灵果
+            ctx.fillStyle = "rgba(217, 65, 54, 0.18)";
+            ctx.beginPath();
+            ctx.arc(0, 0, 13, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#e05a4f";
+            ctx.strokeStyle = "#541b16";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(0, 1, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#3da383";
+            ctx.beginPath();
+            ctx.ellipse(4, -7, 4.5, 2.2, -0.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawEnemies(ctx, state) {
+        const t = state.time;
+        for (const e of state.enemies) {
+          // 冲锋型妖兽预警线（先于身体绘制在地面）
+          if (e.ai === "charger" && e.aiState === "windup") {
+            const p = Math.min(1, 1 - e.stateTimer / e.cfg.windupTime);
+            const len = e.cfg.chargeSpeed * e.cfg.chargeTime;
+            ctx.save();
+            ctx.translate(e.x, e.y);
+            ctx.rotate(e.chargeAngle);
+            ctx.fillStyle = `rgba(208, 52, 42, ${(0.09 + p * 0.18).toFixed(2)})`;
+            ctx.fillRect(0, -e.radius * 0.72, len, e.radius * 1.44);
+            ctx.strokeStyle = `rgba(184, 50, 39, ${(0.4 + p * 0.5).toFixed(2)})`;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([10, 6]);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(len, 0);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.translate(e.x, e.y);
+
+          // 地面墨影
+          ctx.fillStyle = "rgba(24, 30, 32, 0.2)";
+          ctx.beginPath();
+          ctx.ellipse(0, e.radius * 0.78, e.radius * 0.85, e.radius * 0.36, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 移动/受击弹性形变
+          const wobble = Math.sin(t * 10 + e.phase) * 0.07;
+          let sx = 1 + wobble;
+          let sy = 1 - wobble;
+          if (e.hitFlash > 0) {
+            sx = 1.16;
+            sy = 0.86;
+          } else if (e.ai === "charger" && e.aiState === "charge") {
+            sx = 1.22;
+            sy = 0.82;
+          }
+          ctx.scale(e.facing < 0 ? -sx : sx, sy);
+
+          const isFlash = e.hitFlash > 0;
+          const bodyColor = isFlash ? "#ffffff" : e.cfg.color;
+          const strokeColor = isFlash ? "#fff7d6" : "#151a1c";
+
+          if (e.ai === "chaser") {
+            // 噬灵妖狼：锐利墨影 + 妖异赤瞳 + 摆尾
+            ctx.fillStyle = bodyColor;
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 2;
+
+            // 妖尾
+            ctx.beginPath();
+            ctx.moveTo(-10, 2);
+            ctx.quadraticCurveTo(-22, -4 + Math.sin(t * 14 + e.phase) * 5, -18, -10);
+            ctx.stroke();
+
+            // 身体
+            ctx.beginPath();
+            ctx.moveTo(15, 1);
+            ctx.lineTo(6, -11);
+            ctx.lineTo(2, -17); // 狼耳
+            ctx.lineTo(-4, -9);
+            ctx.lineTo(-14, -4);
+            ctx.lineTo(-12, 9);
+            ctx.lineTo(10, 9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            if (!isFlash) {
+              ctx.fillStyle = e.cfg.accent;
+              ctx.beginPath();
+              ctx.arc(7, -2, 2.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (e.ai === "charger") {
+            // 煞气铁牛：厚重肩甲 + 双角 + 蓄力红光
+            if (e.aiState === "windup" && !isFlash) {
+              ctx.fillStyle = "rgba(217, 65, 54, 0.28)";
+              ctx.beginPath();
+              ctx.arc(0, 0, e.radius + 7 + Math.sin(t * 28) * 3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            ctx.fillStyle = bodyColor;
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 2.4;
+            traceRoundRect(ctx, -19, -15, 38, 30, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            // 双铁角
+            ctx.strokeStyle = isFlash ? "#ffffff" : "#e8d5b5";
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(12, -10); ctx.lineTo(24, -18);
+            ctx.moveTo(12, 10);  ctx.lineTo(24, 18);
+            ctx.stroke();
+
+            if (!isFlash) {
+              ctx.fillStyle = e.aiState === "windup" || e.aiState === "charge" ? "#ff5238" : "#e0a838";
+              ctx.beginPath();
+              ctx.arc(9, -5, 3, 0, Math.PI * 2);
+              ctx.arc(9, 5, 3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (e.ai === "ranged") {
+            // 蚀骨毒蟾：墨青鼓胀妖身 + 蓄力毒火核心
+            ctx.fillStyle = bodyColor;
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, 2, 17, 13, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // 头部妖目隆起
+            ctx.beginPath();
+            ctx.arc(7, -8, 5, 0, Math.PI * 2);
+            ctx.arc(-3, -9, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            if (!isFlash) {
+              ctx.fillStyle = e.cfg.accent;
+              ctx.beginPath();
+              ctx.arc(8, -8, 2.2, 0, Math.PI * 2);
+              ctx.arc(-2, -9, 2, 0, Math.PI * 2);
+              ctx.fill();
+
+              // 蓄力吐息光球
+              if (e.aiState === "windup") {
+                const p = Math.min(1, 1 - e.stateTimer / e.cfg.windupTime);
+                ctx.fillStyle = `rgba(85, 199, 139, ${(0.45 + p * 0.55).toFixed(2)})`;
+                ctx.beginPath();
+                ctx.arc(16, 1, 3 + p * 6, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+
+          ctx.restore();
+
+          // 仅在受伤时显示简洁血条，保持画面干净
+          if (e.hp < e.maxHp) {
+            const bw = e.radius * 2.1;
+            const bx = e.x - bw / 2;
+            const by = e.y - e.radius - 12;
+            ctx.fillStyle = "rgba(24, 30, 32, 0.6)";
+            ctx.fillRect(bx, by, bw, 4);
+            ctx.fillStyle = "#d94136";
+            ctx.fillRect(bx, by, bw * Math.max(0, e.hp / e.maxHp), 4);
+          }
+        }
+      }
+
+      function drawPlayer(ctx, state) {
+        const p = state.player;
+        const t = state.time;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+
+        // 拾取灵域极淡光圈（随范围成长可见）
+        ctx.strokeStyle = "rgba(43, 122, 98, 0.12)";
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath();
+        ctx.arc(0, 0, state.stats.pickupRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 脚下墨影
+        ctx.fillStyle = "rgba(24, 30, 32, 0.22)";
+        ctx.beginPath();
+        ctx.ellipse(0, 15, 15, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 受击短暂闪烁
+        if (p.invulnTimer > 0 && Math.floor(t * 24) % 2 === 0) {
+          ctx.globalAlpha = 0.55;
+        }
+
+        const speedRatio = Math.min(1, Math.hypot(p.vx, p.vy) / 220);
+        const bob = Math.sin(t * 11) * (1.2 + speedRatio * 2.2);
+        const tilt = (p.vx / 260) * 0.14;
+        ctx.translate(0, bob);
+        ctx.rotate(tilt);
+
+        // 飘动青色道带
+        const ribbonWave = Math.sin(t * 12) * 5;
+        ctx.strokeStyle = "#2b678c";
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-p.facing * 6, 2);
+        ctx.quadraticCurveTo(-p.facing * 18, 6 + ribbonWave, -p.facing * 24, 13 + ribbonWave * 0.7);
+        ctx.stroke();
+
+        // 青白道袍身躯
+        ctx.fillStyle = "#f4f7f5";
+        ctx.strokeStyle = "#1e2426";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-12, 13);
+        ctx.quadraticCurveTo(-11, -5, 0, -10);
+        ctx.quadraticCurveTo(11, -5, 12, 13);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 交领青边与朱砂腰封
+        ctx.strokeStyle = "#2b678c";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-5, -4); ctx.lineTo(3, 4);
+        ctx.moveTo(5, -4);  ctx.lineTo(-2, 3);
+        ctx.stroke();
+
+        ctx.fillStyle = "#b83227";
+        ctx.fillRect(-9, 3, 18, 3.2);
+
+        // 斗笠（极具散修剑客神韵）
+        ctx.fillStyle = "#c8b082";
+        ctx.strokeStyle = "#26221b";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-19, -8);
+        ctx.quadraticCurveTo(0, -23, 19, -8);
+        ctx.quadraticCurveTo(0, -4, -19, -8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 斗笠竹纹高光
+        ctx.strokeStyle = "rgba(255, 250, 236, 0.55)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-10, -11);
+        ctx.quadraticCurveTo(0, -17, 10, -11);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // 绘制飞剑本体（支持缩放与透明度，用于悬浮及残影）
+      function drawSwordShape(ctx, x, y, angle, tierCfg, scale = 1, alpha = 1) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.scale(scale, scale);
+
+        // 剑光外晕
+        ctx.shadowColor = tierCfg.swordTrail;
+        ctx.shadowBlur = 10;
+
+        // 剑身
+        ctx.fillStyle = tierCfg.swordCore;
+        ctx.strokeStyle = tierCfg.color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(19, 0);
+        ctx.lineTo(-8, -4.2);
+        ctx.lineTo(-11, 0);
+        ctx.lineTo(-8, 4.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 剑格与剑柄
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "#b83227";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-9, -6.5);
+        ctx.lineTo(-9, 6.5);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#262d30";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-10, 0);
+        ctx.lineTo(-17, 0);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawTalismanShape(ctx, x, y, angle, tierCfg, flare = 0) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        const s = 1 + flare * 0.35;
+        ctx.scale(s, s);
+
+        if (flare > 0.05) {
+          ctx.fillStyle = tierCfg.glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, 14 + flare * 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = tierCfg.id >= 3 ? "#f9e3a8" : "#f5de9a";
+        ctx.strokeStyle = tierCfg.color;
+        ctx.lineWidth = 1.8;
+        traceRoundRect(ctx, -6.5, -10.5, 13, 21, 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 符纸中央朱砂雷纹
+        ctx.strokeStyle = "#c43025";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(1, -6);
+        ctx.lineTo(-2.5, 0);
+        ctx.lineTo(2.5, 0);
+        ctx.lineTo(-1, 6.5);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawOrbitWeapons(ctx, state) {
+        const p = state.player;
+        const count = state.weapons.length;
+        const t = state.time;
+
+        for (let i = 0; i < count; i++) {
+          const w = state.weapons[i];
+          const tierCfg = CFG.TIERS[w.tier];
+          const wDef = CFG.WEAPONS[w.id];
+
+          // 飞剑残影轨迹绘制
+          if (w.trail && w.trail.length > 1) {
+            ctx.save();
+            for (let k = 1; k < w.trail.length; k++) {
+              const prev = w.trail[k - 1];
+              const cur = w.trail[k];
+              const frac = k / w.trail.length;
+              ctx.strokeStyle = tierCfg.swordTrail;
+              ctx.globalAlpha = frac * 0.55;
+              ctx.lineWidth = (2.5 + w.tier * 1.1) * frac;
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo(prev.x, prev.y);
+              ctx.lineTo(cur.x, cur.y);
+              ctx.stroke();
+            }
+            // 残影虚剑
+            for (let k = 0; k < w.trail.length; k += 2) {
+              const pt = w.trail[k];
+              const frac = (k + 1) / w.trail.length;
+              drawSwordShape(ctx, pt.x, pt.y, pt.angle, tierCfg, 0.85 + w.tier * 0.05, frac * 0.34);
+            }
+            ctx.restore();
+          }
+
+          if (wDef.attackType === "sword_pierce") {
+            const scale = 0.92 + (w.tier - 1) * 0.1;
+            drawSwordShape(ctx, w.x, w.y, w.angle, tierCfg, scale, 1);
+          } else if (wDef.attackType === "chain_lightning") {
+            const sway = Math.sin(t * 4.2 + i * 1.7) * 0.18;
+            drawTalismanShape(ctx, w.x, w.y, sway, tierCfg, w.flare || 0);
+          }
+        }
+      }
+
+      function drawEnemyProjectiles(ctx, state) {
+        for (const pr of state.enemyProjectiles) {
+          ctx.save();
+          ctx.translate(pr.x, pr.y);
+          // 妖火外晕
+          ctx.fillStyle = "rgba(85, 199, 139, 0.28)";
+          ctx.beginPath();
+          ctx.arc(0, 0, pr.radius + 5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#5ee09b";
+          ctx.strokeStyle = "#183326";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(0, 0, pr.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#eafff3";
+          ctx.beginPath();
+          ctx.arc(-1.5, -1.5, pr.radius * 0.38, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawEffects(ctx, state) {
+        // 闪电链、雷环、聚灵冲击波、暴击剑气波
+        for (const fx of state.effects) {
+          const alpha = Math.max(0, fx.life / fx.maxLife);
+          ctx.save();
+          if (fx.type === "lightning") {
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            // 外层雷光
+            ctx.strokeStyle = fx.color;
+            ctx.globalAlpha = alpha * 0.72;
+            ctx.lineWidth = fx.width * 2.4;
+            ctx.beginPath();
+            fx.points.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+            ctx.stroke();
+
+            // 白炽雷芯
+            ctx.strokeStyle = "#ffffff";
+            ctx.globalAlpha = alpha;
+            ctx.lineWidth = fx.width * 0.85;
+            ctx.beginPath();
+            fx.points.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+            ctx.stroke();
+          } else if (fx.type === "ring") {
+            const curR = fx.rStart + (fx.rEnd - fx.rStart) * (1 - alpha);
+            ctx.strokeStyle = fx.color;
+            ctx.globalAlpha = alpha * 0.85;
+            ctx.lineWidth = fx.lineWidth * alpha + 1;
+            ctx.beginPath();
+            ctx.arc(fx.x, fx.y, curR, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 灵气消散粒子 & 墨点粒子
+        for (const pt of state.particles) {
+          const alpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size * (0.4 + alpha * 0.6), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 飘字伤害数字（暴击放大变红带冲击感）
+        for (const ft of state.floatingTexts) {
+          const alpha = Math.min(1, (ft.life / ft.maxLife) * 1.6);
+          const popScale = ft.life > ft.maxLife * 0.82
+            ? 1 + ((ft.life - ft.maxLife * 0.82) / (ft.maxLife * 0.18)) * 0.42
+            : 1;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(ft.x, ft.y);
+          ctx.scale(popScale, popScale);
+          ctx.font = `700 ${ft.size}px "STKaiti", "KaiTi", "Microsoft YaHei", serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.lineWidth = ft.crit ? 4 : 3;
+          ctx.strokeStyle = "rgba(24, 24, 22, 0.85)";
+          ctx.strokeText(ft.text, 0, 0);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, 0, 0);
+          ctx.restore();
+        }
+      }
+
+      function drawTouchJoystick(ctx, state) {
+        const tj = state.touch;
+        if (!tj || !tj.active) return;
+
+        ctx.save();
+        // 外环宣纸墨圈
+        ctx.fillStyle = "rgba(247, 241, 227, 0.24)";
+        ctx.strokeStyle = "rgba(30, 36, 38, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(tj.originX, tj.originY, 54, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 四方位小墨点刻度
+        ctx.fillStyle = "rgba(47, 58, 61, 0.35)";
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          ctx.beginPath();
+          ctx.arc(tj.originX + Math.cos(a) * 42, tj.originY + Math.sin(a) * 42, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 内核青玉摇杆头
+        const knobGrad = ctx.createRadialGradient(tj.curX - 4, tj.curY - 4, 2, tj.curX, tj.curY, 22);
+        knobGrad.addColorStop(0, "rgba(217, 255, 241, 0.9)");
+        knobGrad.addColorStop(0.55, "rgba(59, 178, 142, 0.82)");
+        knobGrad.addColorStop(1, "rgba(32, 96, 77, 0.88)");
+        ctx.fillStyle = knobGrad;
+        ctx.strokeStyle = "rgba(24, 52, 43, 0.8)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(tj.curX, tj.curY, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function render(ctx, state, viewW, viewH) {
+        const shakeX = (Math.random() - 0.5) * state.camera.shake * 2;
+        const shakeY = (Math.random() - 0.5) * state.camera.shake * 2;
+        const camX = state.camera.x + shakeX;
+        const camY = state.camera.y + shakeY;
+
+        drawArena(ctx, state, camX, camY, viewW, viewH);
+
+        ctx.save();
+        ctx.translate(-camX, -camY);
+        drawSpawnWarnings(ctx, state);
+        drawDrops(ctx, state);
+        drawEnemies(ctx, state);
+        drawPlayer(ctx, state);
+        drawOrbitWeapons(ctx, state);
+        drawEnemyProjectiles(ctx, state);
+        drawEffects(ctx, state);
+        ctx.restore();
+
+        drawTouchJoystick(ctx, state);
+      }
+
+      return { render, getIconSVG };
+    })();
+  </script>
+
+  <!-- =========================================================================
+       MODULE 3: 核心游戏逻辑引擎（战斗、AI、武器、掉落、升级、坊市合炼）
+       ========================================================================= -->
+  <script id="game-engine">
+    window.GameEngine = (function () {
+      const CFG = window.GAME_CONFIG;
+
+      // 兼容不支持原生 CanvasRenderingContext2D.roundRect 的旧版浏览器
+      function traceRoundRect(ctx, x, y, w, h, r) {
+        if (typeof ctx.roundRect === "function") {
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, r);
+          return;
+        }
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+      function dist(ax, ay, bx, by) { return Math.hypot(bx - ax, by - ay); }
+      function rand(min, max) { return min + Math.random() * (max - min); }
+
+      function pickWeighted(weights) {
+        let total = 0;
+        for (const k in weights) total += weights[k];
+        let r = Math.random() * total;
+        for (const k in weights) {
+          r -= weights[k];
+          if (r <= 0) return k;
+        }
+        return Object.keys(weights)[0];
+      }
+
+      // 根据当前波次与气运计算品阶刷新概率
+      function rollTier(wave, luck, maxTier = 4) {
+        const luckFactor = Math.max(0, luck);
+        const w4 = wave >= 4 ? Math.max(0, (wave - 3) * 1.4 + luckFactor * 0.25) : Math.max(0, luckFactor * 0.08);
+        const w3 = wave >= 2 ? Math.max(0, (wave - 1) * 4.0 + luckFactor * 0.65) : Math.max(0, luckFactor * 0.25);
+        const w2 = 16 + wave * 4.2 + luckFactor * 1.15;
+        const w1 = Math.max(18, 80 - wave * 5.2 - luckFactor * 0.9);
+        const weights = { 1: w1 };
+        if (maxTier >= 2) weights[2] = w2;
+        if (maxTier >= 3) weights[3] = w3;
+        if (maxTier >= 4) weights[4] = w4;
+        return Number(pickWeighted(weights));
+      }
+
+      // 生成锯齿闪电路径
+      function buildLightningPoints(x1, y1, x2, y2, segments = 6) {
+        const pts = [{ x: x1, y: y1 }];
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        for (let i = 1; i < segments; i++) {
+          const frac = i / segments;
+          const jitter = (Math.random() - 0.5) * Math.min(28, len * 0.22);
+          pts.push({ x: x1 + dx * frac + nx * jitter, y: y1 + dy * frac + ny * jitter });
+        }
+        pts.push({ x: x2, y: y2 });
+        return pts;
+      }
+
+      // 汇总所有属性：角色基础 + 突破加成 + 丹药功法 + 法宝羁绊
+      function computeStats(state) {
+        const ch = CFG.CHARACTERS.find(c => c.id === state.characterId) || CFG.CHARACTERS[0];
+        const s = { ...ch.baseStats };
+
+        // 升级突破加成
+        for (const k in state.bonusStats) {
+          s[k] = (s[k] || 0) + state.bonusStats[k];
+        }
+
+        // 丹药/功法被动加成
+        for (const entry of state.items) {
+          const itemDef = CFG.ITEMS.find(it => it.id === entry.id);
+          if (!itemDef) continue;
+          for (const k in itemDef.stats) {
+            s[k] = (s[k] || 0) + itemDef.stats[k] * entry.count;
+          }
+        }
+
+        // 法宝羁绊加成
+        const tagCounts = {};
+        for (const w of state.weapons) {
+          const def = CFG.WEAPONS[w.id];
+          if (!def) continue;
+          for (const tag of def.tags) {
+            tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+          }
+        }
+        const activeSynergies = [];
+        for (const tag in CFG.TAG_BONUSES) {
+          const cnt = tagCounts[tag] || 0;
+          let highest = null;
+          for (const tier of CFG.TAG_BONUSES[tag]) {
+            if (cnt >= tier.count) highest = tier;
+          }
+          activeSynergies.push({ tag, count: cnt, active: highest, tiers: CFG.TAG_BONUSES[tag] });
+          if (highest) {
+            for (const k in highest.stats) {
+              s[k] = (s[k] || 0) + highest.stats[k];
+            }
+          }
+        }
+
+        // 兜底与派生战斗参数
+        s.maxHp = Math.max(20, Math.round(s.maxHp));
+        s.hpRegen = Math.max(0, Number(s.hpRegen.toFixed(2)));
+        s.critChance = clamp(s.critChance, 0, 95);
+        s.attackSpeed = Math.max(-50, s.attackSpeed);
+        s.moveSpeed = clamp(215 * (1 + s.agility * 0.02), 115, 420);
+        s.dodgeChance = clamp(Math.max(0, s.agility * 1.5), 0, 60);
+        s.pickupRadius = clamp(96 + s.range * 0.85, 55, 290);
+        s.attackSpeedMult = 1 + s.attackSpeed / 100;
+        s.activeSynergies = activeSynergies;
+        return s;
+      }
+
+      function createWeaponInstance(weaponId, tier, index, total, px, py) {
+        const ang = (index / Math.max(1, total)) * Math.PI * 2;
+        return {
+          uid: Math.random().toString(36).slice(2, 9),
+          id: weaponId,
+          tier,
+          cooldownTimer: rand(0.08, 0.35),
+          x: px + Math.cos(ang) * 44,
+          y: py + Math.sin(ang) * 44,
+          angle: ang,
+          mode: "orbit", // orbit | lunge | return
+          lungeStartX: px,
+          lungeStartY: py,
+          lungeTargetX: px,
+          lungeTargetY: py,
+          lungeTimer: 0,
+          lungeDuration: 0.22,
+          hitSet: null,
+          pierceLeft: 0,
+          trail: [],
+          flare: 0,
+        };
+      }
+
+      function createInitialState(characterId = "sword_cultivator") {
+        const ch = CFG.CHARACTERS.find(c => c.id === characterId) || CFG.CHARACTERS[0];
+        const cx = CFG.ARENA.width / 2;
+        const cy = CFG.ARENA.height / 2;
+
+        const state = {
+          phase: "TITLE", // TITLE | PLAYING | PAUSED | WAVE_CLEAR | LEVEL_UP | SHOP | GAME_OVER | VICTORY
+          time: 0,
+          characterId: ch.id,
+          wave: 1,
+          waveCfg: CFG.getWaveConfig(1),
+          waveTimer: CFG.getWaveConfig(1).duration,
+          waveElapsed: 0,
+          waveClearTimer: 0,
+          spawnTimer: 0.4,
+          endlessMode: false,
+
+          stones: 0,
+          totalStonesEarned: 0,
+          kills: 0,
+          level: 1,
+          xp: 0,
+          xpToNext: 18,
+          pendingLevelUps: 0,
+          lastWaveVeinIncome: 0,
+
+          bonusStats: {},
+          items: [], // [{ id, count }]
+          weapons: [],
+          stats: null,
+
+          player: {
+            x: cx,
+            y: cy,
+            vx: 0,
+            vy: 0,
+            facing: 1,
+            radius: 15,
+            hp: ch.baseStats.maxHp,
+            invulnTimer: 0,
+            regenCarry: 0,
+          },
+
+          camera: { x: cx - 500, y: cy - 350, shake: 0 },
+          keys: {},
+          touch: { active: false, id: null, originX: 0, originY: 0, curX: 0, curY: 0, dx: 0, dy: 0 },
+
+          enemies: [],
+          spawners: [],
+          enemyProjectiles: [],
+          drops: [],
+          particles: [],
+          effects: [],
+          floatingTexts: [],
+          decals: [],
+
+          // 升级与坊市状态
+          levelUpChoices: [],
+          levelUpRerollCost: 3,
+          shopOffers: [], // [{ uid, category: 'weapon'|'item', id, tier, price, locked, sold }]
+          shopRerollCost: 2,
+          shopRerollCount: 0,
+        };
+
+        // 装填初始法宝
+        ch.startingWeapons.forEach((sw, idx) => {
+          state.weapons.push(createWeaponInstance(sw.id, sw.tier, idx, ch.startingWeapons.length, cx, cy));
+        });
+        state.stats = computeStats(state);
+        state.player.hp = state.stats.maxHp;
+        return state;
+      }
+
+      function addFloatingText(state, x, y, text, color, size = 16, crit = false) {
+        state.floatingTexts.push({
+          x: x + rand(-8, 8),
+          y: y + rand(-6, 4),
+          vx: rand(-18, 18),
+          vy: crit ? -72 : -48,
+          text,
+          color,
+          size,
+          crit,
+          life: crit ? 0.92 : 0.72,
+          maxLife: crit ? 0.92 : 0.72,
+        });
+      }
+
+      function addShake(state, amount) {
+        state.camera.shake = Math.min(16, Math.max(state.camera.shake, amount));
+      }
+
+      function spawnParticles(state, x, y, count, color, speedMin = 30, speedMax = 120, sizeMin = 2, sizeMax = 5, rise = 0) {
+        for (let i = 0; i < count; i++) {
+          if (state.particles.length >= 320) state.particles.shift();
+          const ang = rand(0, Math.PI * 2);
+          const spd = rand(speedMin, speedMax);
+          state.particles.push({
+            x: x + rand(-4, 4),
+            y: y + rand(-4, 4),
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - rise,
+            size: rand(sizeMin, sizeMax),
+            color,
+            life: rand(0.28, 0.65),
+            maxLife: 0.65,
+            drag: 0.92,
+          });
+        }
+      }
+
+      function startWave(state, waveNum, viewW = 1280, viewH = 720) {
+        state.wave = waveNum;
+        state.waveCfg = CFG.getWaveConfig(waveNum);
+        state.waveTimer = state.waveCfg.duration;
+        state.waveElapsed = 0;
+        state.spawnTimer = 0.25;
+        state.keys = {};
+        state.touch.active = false;
+        state.touch.id = null;
+        state.touch.dx = 0;
+        state.touch.dy = 0;
+
+        // 重置战场动态实体与玩家回满状态
+        state.enemies = [];
+        state.spawners = [];
+        state.enemyProjectiles = [];
+        state.drops = [];
+        state.effects = [];
+        state.decals = [];
+        state.stats = computeStats(state);
+        state.player.x = CFG.ARENA.width / 2;
+        state.player.y = CFG.ARENA.height / 2;
+        state.player.hp = state.stats.maxHp;
+        state.player.invulnTimer = 0.6;
+        state.camera.x = state.player.x - viewW / 2;
+        state.camera.y = state.player.y - viewH / 2;
+        state.camera.shake = 0;
+
+        // 复位法宝环绕位置
+        state.weapons.forEach((w, idx) => {
+          const ang = (idx / Math.max(1, state.weapons.length)) * Math.PI * 2;
+          w.mode = "orbit";
+          w.trail = [];
+          w.flare = 0;
+          w.cooldownTimer = rand(0.08, 0.28);
+          w.x = state.player.x + Math.cos(ang) * 46;
+          w.y = state.player.y + Math.sin(ang) * 46;
+        });
+
+        // 开波立即布置两处预警阵纹，节奏更紧凑
+        spawnEnemyWarning(state);
+        spawnEnemyWarning(state);
+
+        state.phase = "PLAYING";
+      }
+
+      function spawnEnemyWarning(state) {
+        const cfg = state.waveCfg;
+        let activeWeights = cfg.schedule[0].weights;
+        for (const s of cfg.schedule) {
+          if (state.waveElapsed >= s.at) activeWeights = s.weights;
+        }
+        const enemyId = pickWeighted(activeWeights);
+        const A = CFG.ARENA;
+        const pad = A.wallMargin + 40;
+        let sx = rand(pad, A.width - pad);
+        let sy = rand(pad, A.height - pad);
+        // 避免贴脸刷新
+        for (let tries = 0; tries < 8; tries++) {
+          if (dist(sx, sy, state.player.x, state.player.y) > 220) break;
+          sx = rand(pad, A.width - pad);
+          sy = rand(pad, A.height - pad);
+        }
+        state.spawners.push({
+          enemyId,
+          x: sx,
+          y: sy,
+          timer: 0.95,
+          duration: 0.95,
+        });
+      }
+
+      function materializeEnemy(state, sp) {
+        const eCfg = CFG.ENEMIES[sp.enemyId];
+        const wFactor = Math.max(0, state.wave - 1);
+        const maxHp = Math.round(eCfg.hp * (1 + wFactor * eCfg.hpGrowth));
+        const dmg = Math.round(eCfg.damage * (1 + wFactor * eCfg.dmgGrowth));
+        const projDmg = eCfg.projDamage ? Math.round(eCfg.projDamage * (1 + wFactor * eCfg.dmgGrowth)) : dmg;
+
+        state.enemies.push({
+          uid: Math.random().toString(36).slice(2, 9),
+          id: eCfg.id,
+          ai: eCfg.ai,
+          cfg: eCfg,
+          x: sp.x,
+          y: sp.y,
+          vx: 0,
+          vy: 0,
+          kbX: 0,
+          kbY: 0,
+          facing: state.player.x >= sp.x ? 1 : -1,
+          radius: eCfg.radius,
+          hp: maxHp,
+          maxHp,
+          damage: dmg,
+          projDamage: projDmg,
+          hitFlash: 0,
+          phase: rand(0, Math.PI * 2),
+          aiState: "chase", // chase | windup | charge | recover
+          stateTimer: rand(0.6, 1.5),
+          chargeAngle: 0,
+        });
+        spawnParticles(state, sp.x, sp.y, 6, "rgba(47, 58, 61, 0.55)", 20, 75, 2, 4);
+      }
+
+      function damageEnemy(state, enemy, rawDamage, isCrit, knockX, knockY, weaponTier = 1) {
+        if (enemy.hp <= 0) return false;
+        const dmg = Math.max(1, Math.round(rawDamage));
+        enemy.hp -= dmg;
+        enemy.hitFlash = 0.085;
+
+        const kbMult = enemy.ai === "charger" && enemy.aiState === "charge" ? 0.2 : 1;
+        enemy.kbX += knockX * kbMult;
+        enemy.kbY += knockY * kbMult;
+
+        // 飘字：暴击更大更红更震撼
+        addFloatingText(
+          state,
+          enemy.x,
+          enemy.y - enemy.radius - 4,
+          isCrit ? `${dmg}!` : `${dmg}`,
+          isCrit ? "#e03a2c" : "#fffcf4",
+          isCrit ? 24 : 16,
+          isCrit
+        );
+
+        // 受击粒子
+        spawnParticles(
+          state,
+          enemy.x,
+          enemy.y,
+          isCrit ? 7 : 4,
+          isCrit ? "#f29d38" : "#d8ece6",
+          45,
+          145,
+          2,
+          isCrit ? 4.5 : 3.2
+        );
+
+        if (isCrit) addShake(state, 3.8);
+
+        if (enemy.hp <= 0) {
+          onEnemyKilled(state, enemy, weaponTier);
+          return true;
+        }
+        return false;
+      }
+
+      function onEnemyKilled(state, e) {
+        state.kills += 1;
+        addShake(state, e.ai === "charger" ? 4.2 : 1.8);
+
+        // 击败时的水墨溅落与灵气粒子消散
+        if (state.decals.length >= 60) state.decals.shift();
+        state.decals.push({
+          x: e.x,
+          y: e.y + 4,
+          r: e.radius * rand(0.95, 1.35),
+          rot: rand(0, Math.PI),
+          color: "rgba(38, 46, 48, ALPHA)",
+          life: 4.5,
+          maxLife: 4.5,
+        });
+        spawnParticles(state, e.x, e.y, 10, "#2f3a3d", 35, 140, 2.5, 5.2, 8);
+        spawnParticles(state, e.x, e.y, 8, "#58c9a4", 20, 90, 2, 4.2, 34);
+
+        // 掉落灵石
+        for (let i = 0; i < e.cfg.stoneCount; i++) {
+          const ang = rand(0, Math.PI * 2);
+          const d = rand(6, 22);
+          state.drops.push({
+            type: "spirit_stone",
+            x: clamp(e.x + Math.cos(ang) * d, 42, CFG.ARENA.width - 42),
+            y: clamp(e.y + Math.sin(ang) * d, 42, CFG.ARENA.height - 42),
+            value: e.cfg.stoneValue,
+            xp: e.cfg.xpValue,
+            magnetized: false,
+            speed: 0,
+            phase: rand(0, Math.PI * 2),
+          });
+        }
+
+        // 受气运影响的特殊掉落：聚灵珠（全屏吸灵石）与疗伤灵果
+        const luckBonus = Math.max(0, state.stats.luck) * 0.0022;
+        const roll = Math.random();
+        if (roll < 0.032 + luckBonus * 0.75) {
+          state.drops.push({
+            type: "magnet_orb",
+            x: e.x,
+            y: e.y,
+            magnetized: false,
+            speed: 0,
+            phase: rand(0, Math.PI * 2),
+          });
+        } else if (roll < 0.075 + luckBonus) {
+          state.drops.push({
+            type: "heal_fruit",
+            x: e.x,
+            y: e.y,
+            healAmount: Math.round(14 + state.stats.maxHp * 0.12),
+            magnetized: false,
+            speed: 0,
+            phase: rand(0, Math.PI * 2),
+          });
+        }
+      }
+
+      function damagePlayer(state, rawDamage) {
+        const p = state.player;
+        if (p.invulnTimer > 0 || state.phase !== "PLAYING") return;
+
+        // 身法闪避判定
+        if (Math.random() * 100 < state.stats.dodgeChance) {
+          p.invulnTimer = 0.28;
+          addFloatingText(state, p.x, p.y - 24, "闪避", "#4cc3d9", 18, false);
+          spawnParticles(state, p.x, p.y, 8, "#8ce0ee", 40, 120, 2, 4);
+          return;
+        }
+
+        // 护体减伤公式
+        const armor = Math.max(0, state.stats.armor);
+        const dmg = Math.max(1, Math.round(rawDamage * (100 / (100 + armor * 8))));
+        p.hp = Math.max(0, p.hp - dmg);
+        p.invulnTimer = 0.46;
+
+        addShake(state, 9.5);
+        addFloatingText(state, p.x, p.y - 26, `-${dmg}`, "#d93226", 20, true);
+        spawnParticles(state, p.x, p.y, 12, "#c43025", 50, 160, 2.5, 4.5);
+
+        if (p.hp <= 0) {
+          state.phase = "GAME_OVER";
+        }
+      }
+
+      function grantXp(state, amount) {
+        state.xp += amount;
+        while (state.xp >= state.xpToNext) {
+          state.xp -= state.xpToNext;
+          state.level += 1;
+          state.pendingLevelUps += 1;
+          state.xpToNext = Math.round(18 + (state.level - 1) * 14 + Math.pow(state.level - 1, 1.38) * 3.5);
+          addFloatingText(state, state.player.x, state.player.y - 38, "修为圆满!", "#e0a838", 21, true);
+          state.effects.push({
+            type: "ring",
+            x: state.player.x,
+            y: state.player.y,
+            rStart: 16,
+            rEnd: 110,
+            color: "#e0a838",
+            lineWidth: 4,
+            life: 0.45,
+            maxLife: 0.45,
+          });
+        }
+      }
+
+      function updateWeapons(state, dt) {
+        const p = state.player;
+        const count = state.weapons.length;
+        const orbitRadius = 46;
+
+        for (let i = 0; i < count; i++) {
+          const w = state.weapons[i];
+          const wDef = CFG.WEAPONS[w.id];
+          const tCfg = wDef.tiers[w.tier];
+          const tierVisual = CFG.TIERS[w.tier];
+
+          const orbitAngle = state.time * 1.45 + (i / Math.max(1, count)) * Math.PI * 2;
+          const slotX = p.x + Math.cos(orbitAngle) * orbitRadius;
+          const slotY = p.y + Math.sin(orbitAngle) * orbitRadius;
+
+          if (w.flare > 0) w.flare = Math.max(0, w.flare - dt * 3.2);
+          w.cooldownTimer -= dt;
+
+          // ===== 行为 1：青冥飞剑（御剑穿刺 + 残影轨迹） =====
+          if (wDef.attackType === "sword_pierce") {
+            if (w.mode === "orbit") {
+              // 平滑贴合悬浮槽位
+              w.x += (slotX - w.x) * Math.min(1, dt * 14);
+              w.y += (slotY - w.y) * Math.min(1, dt * 14);
+              if (w.trail.length > 0) w.trail.shift();
+
+              // 寻找射程内最近妖兽
+              const effRange = tCfg.range + state.stats.range;
+              let target = null;
+              let bestDist = effRange;
+              for (const e of state.enemies) {
+                const d = dist(w.x, w.y, e.x, e.y);
+                if (d < bestDist) {
+                  bestDist = d;
+                  target = e;
+                }
+              }
+
+              if (target) {
+                const aim = Math.atan2(target.y - w.y, target.x - w.x);
+                w.angle = aim;
+                if (w.cooldownTimer <= 0) {
+                  // 发动御剑穿刺，穿透飞过目标一段距离
+                  const overshot = 95 + w.tier * 24;
+                  const flightDist = Math.min(effRange + 85, bestDist + overshot);
+                  w.mode = "lunge";
+                  w.lungeStartX = w.x;
+                  w.lungeStartY = w.y;
+                  w.lungeTargetX = w.x + Math.cos(aim) * flightDist;
+                  w.lungeTargetY = w.y + Math.sin(aim) * flightDist;
+                  w.lungeDuration = clamp(flightDist / (1150 + w.tier * 130), 0.14, 0.30);
+                  w.lungeTimer = 0;
+                  w.hitSet = new Set();
+                  w.pierceLeft = tCfg.pierce;
+                  w.trail = [{ x: w.x, y: w.y, angle: aim }];
+                  w.cooldownTimer = tCfg.cooldown / state.stats.attackSpeedMult;
+                }
+              } else {
+                w.angle = orbitAngle + Math.PI / 2;
+              }
+            } else if (w.mode === "lunge") {
+              w.lungeTimer += dt;
+              const u = clamp(w.lungeTimer / w.lungeDuration, 0, 1);
+              const ease = 1 - Math.pow(1 - u, 2.2);
+              const prevX = w.x;
+              const prevY = w.y;
+              w.x = w.lungeStartX + (w.lungeTargetX - w.lungeStartX) * ease;
+              w.y = w.lungeStartY + (w.lungeTargetY - w.lungeStartY) * ease;
+
+              w.trail.push({ x: w.x, y: w.y, angle: w.angle });
+              if (w.trail.length > 10) w.trail.shift();
+
+              // 碰撞判定（穿透路径上的敌人）
+              const hitPad = 14 + w.tier * 2.5;
+              const dx = Math.cos(w.angle);
+              const dy = Math.sin(w.angle);
+              for (const e of state.enemies) {
+                if (e.hp <= 0 || w.hitSet.has(e.uid)) continue;
+                // 点到线段距离，防止高速穿模
+                const vx = w.x - prevX;
+                const vy = w.y - prevY;
+                const segLenSq = vx * vx + vy * vy || 1;
+                const proj = clamp(((e.x - prevX) * vx + (e.y - prevY) * vy) / segLenSq, 0, 1);
+                const cx = prevX + vx * proj;
+                const cy = prevY + vy * proj;
+                if (dist(cx, cy, e.x, e.y) <= e.radius + hitPad) {
+                  w.hitSet.add(e.uid);
+                  const isCrit = Math.random() * 100 < state.stats.critChance;
+                  let dmg = tCfg.baseDamage + state.stats.spiritPower * tCfg.spiritScale;
+                  if (isCrit) dmg *= tCfg.critMult;
+                  damageEnemy(state, e, dmg, isCrit, dx * wDef.knockback, dy * wDef.knockback, w.tier);
+
+                  // 仙品飞剑暴击触发剑气冲击波
+                  if (w.tier >= 4 && isCrit) {
+                    state.effects.push({
+                      type: "ring",
+                      x: e.x,
+                      y: e.y,
+                      rStart: 10,
+                      rEnd: 78,
+                      color: tierVisual.swordTrail,
+                      lineWidth: 3.5,
+                      life: 0.28,
+                      maxLife: 0.28,
+                    });
+                    for (const oe of state.enemies) {
+                      if (oe.uid !== e.uid && oe.hp > 0 && dist(e.x, e.y, oe.x, oe.y) <= 78) {
+                        damageEnemy(state, oe, dmg * 0.45, false, 0, 0, w.tier);
+                      }
+                    }
+                  }
+
+                  w.pierceLeft -= 1;
+                  if (w.pierceLeft <= 0) {
+                    w.mode = "return";
+                    break;
+                  }
+                }
+              }
+
+              if (u >= 1 && w.mode === "lunge") {
+                w.mode = "return";
+              }
+            } else if (w.mode === "return") {
+              const rx = slotX - w.x;
+              const ry = slotY - w.y;
+              const d = Math.hypot(rx, ry);
+              const retSpeed = 980 + w.tier * 110;
+              if (d <= retSpeed * dt + 8) {
+                w.x = slotX;
+                w.y = slotY;
+                w.mode = "orbit";
+              } else {
+                w.x += (rx / d) * retSpeed * dt;
+                w.y += (ry / d) * retSpeed * dt;
+                w.angle = Math.atan2(ry, rx);
+                w.trail.push({ x: w.x, y: w.y, angle: w.angle });
+                if (w.trail.length > 8) w.trail.shift();
+              }
+            }
+          }
+
+          // ===== 行为 2：九霄雷符（引雷落爆 + 连锁弹射） =====
+          else if (wDef.attackType === "chain_lightning") {
+            w.x += (slotX - w.x) * Math.min(1, dt * 12);
+            w.y += (slotY - w.y) * Math.min(1, dt * 12);
+
+            if (w.cooldownTimer <= 0 && state.enemies.length > 0) {
+              const effRange = tCfg.range + state.stats.range;
+              let first = null;
+              let bestDist = effRange;
+              for (const e of state.enemies) {
+                const d = dist(w.x, w.y, e.x, e.y);
+                if (d < bestDist) {
+                  bestDist = d;
+                  first = e;
+                }
+              }
+
+              if (first) {
+                w.flare = 1;
+                w.cooldownTimer = tCfg.cooldown / state.stats.attackSpeedMult;
+                const hitSet = new Set();
+                let curSourceX = w.x;
+                let curSourceY = w.y;
+                let curTarget = first;
+                const totalStrikes = 1 + tCfg.chains;
+                const effChainRange = tCfg.chainRange + state.stats.range * 0.4;
+                const effAoe = tCfg.aoeRadius + state.stats.range * 0.25;
+
+                for (let hop = 0; hop < totalStrikes && curTarget; hop++) {
+                  hitSet.add(curTarget.uid);
+
+                  // 绘制锯齿雷电弧
+                  state.effects.push({
+                    type: "lightning",
+                    points: buildLightningPoints(curSourceX, curSourceY, curTarget.x, curTarget.y, hop === 0 ? 7 : 5),
+                    color: tierVisual.boltColor,
+                    width: hop === 0 ? 2.6 + w.tier * 0.45 : 2.0 + w.tier * 0.3,
+                    life: 0.22,
+                    maxLife: 0.22,
+                  });
+
+                  // 首跳落雷附带范围雷环溅射
+                  const isCrit = Math.random() * 100 < state.stats.critChance;
+                  let dmg = (tCfg.baseDamage + state.stats.spiritPower * tCfg.spiritScale) * Math.pow(0.9, hop);
+                  if (isCrit) dmg *= tCfg.critMult;
+
+                  const ang = Math.atan2(curTarget.y - curSourceY, curTarget.x - curSourceX);
+                  damageEnemy(state, curTarget, dmg, isCrit, Math.cos(ang) * wDef.knockback, Math.sin(ang) * wDef.knockback, w.tier);
+
+                  if (hop === 0) {
+                    addShake(state, 2.2 + w.tier * 0.5);
+                    state.effects.push({
+                      type: "ring",
+                      x: curTarget.x,
+                      y: curTarget.y,
+                      rStart: 8,
+                      rEnd: effAoe,
+                      color: tierVisual.boltColor,
+                      lineWidth: 2.8,
+                      life: 0.24,
+                      maxLife: 0.24,
+                    });
+                    for (const oe of state.enemies) {
+                      if (oe.uid !== curTarget.uid && oe.hp > 0 && dist(curTarget.x, curTarget.y, oe.x, oe.y) <= effAoe) {
+                        damageEnemy(state, oe, dmg * 0.5, false, 0, 0, w.tier);
+                      }
+                    }
+                  }
+
+                  spawnParticles(state, curTarget.x, curTarget.y, 4, tierVisual.boltColor, 40, 130, 1.8, 3.6);
+
+                  // 寻找下一跳弹射目标
+                  curSourceX = curTarget.x;
+                  curSourceY = curTarget.y;
+                  let nextTarget = null;
+                  let nextBest = effChainRange;
+                  for (const cand of state.enemies) {
+                    if (cand.hp <= 0 || hitSet.has(cand.uid)) continue;
+                    const d = dist(curSourceX, curSourceY, cand.x, cand.y);
+                    if (d < nextBest) {
+                      nextBest = d;
+                      nextTarget = cand;
+                    }
+                  }
+                  curTarget = nextTarget;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      function updateEnemies(state, dt) {
+        const p = state.player;
+        const A = CFG.ARENA;
+        const pad = A.wallMargin;
+
+        for (const e of state.enemies) {
+          if (e.hitFlash > 0) e.hitFlash -= dt;
+
+          const dx = p.x - e.x;
+          const dy = p.y - e.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const nx = dx / d;
+          const ny = dy / d;
+
+          if (e.ai === "chaser") {
+            e.vx = nx * e.cfg.speed;
+            e.vy = ny * e.cfg.speed;
+            e.facing = dx >= 0 ? 1 : -1;
+          } else if (e.ai === "charger") {
+            if (e.aiState === "chase") {
+              e.vx = nx * e.cfg.speed;
+              e.vy = ny * e.cfg.speed;
+              e.facing = dx >= 0 ? 1 : -1;
+              e.stateTimer -= dt;
+              if (d <= e.cfg.triggerDist && e.stateTimer <= 0) {
+                e.aiState = "windup";
+                e.stateTimer = e.cfg.windupTime;
+                e.chargeAngle = Math.atan2(dy, dx);
+                e.vx = 0;
+                e.vy = 0;
+              }
+            } else if (e.aiState === "windup") {
+              e.vx = 0;
+              e.vy = 0;
+              e.facing = Math.cos(e.chargeAngle) >= 0 ? 1 : -1;
+              e.stateTimer -= dt;
+              if (e.stateTimer <= 0) {
+                e.aiState = "charge";
+                e.stateTimer = e.cfg.chargeTime;
+                addShake(state, 2.2);
+                spawnParticles(state, e.x, e.y, 7, "rgba(60, 48, 42, 0.55)", 20, 90, 2.5, 4.5);
+              }
+            } else if (e.aiState === "charge") {
+              e.vx = Math.cos(e.chargeAngle) * e.cfg.chargeSpeed;
+              e.vy = Math.sin(e.chargeAngle) * e.cfg.chargeSpeed;
+              if (Math.random() < 0.45) {
+                spawnParticles(state, e.x, e.y + 8, 1, "rgba(60, 50, 46, 0.4)", 10, 40, 2, 4);
+              }
+              e.stateTimer -= dt;
+              if (e.stateTimer <= 0) {
+                e.aiState = "recover";
+                e.stateTimer = e.cfg.recoverTime;
+              }
+            } else if (e.aiState === "recover") {
+              e.vx *= 0.85;
+              e.vy *= 0.85;
+              e.stateTimer -= dt;
+              if (e.stateTimer <= 0) {
+                e.aiState = "chase";
+                e.stateTimer = 0.7;
+              }
+            }
+          } else if (e.ai === "ranged") {
+            e.facing = dx >= 0 ? 1 : -1;
+            if (e.aiState === "windup") {
+              e.vx *= 0.82;
+              e.vy *= 0.82;
+              e.stateTimer -= dt;
+              if (e.stateTimer <= 0) {
+                // 发射远程毒火弹幕
+                const ang = Math.atan2(dy, dx);
+                state.enemyProjectiles.push({
+                  x: e.x + Math.cos(ang) * 14,
+                  y: e.y + Math.sin(ang) * 14,
+                  vx: Math.cos(ang) * e.cfg.projSpeed,
+                  vy: Math.sin(ang) * e.cfg.projSpeed,
+                  radius: e.cfg.projRadius,
+                  damage: e.projDamage,
+                  life: 3.8,
+                });
+                spawnParticles(state, e.x + Math.cos(ang) * 12, e.y + Math.sin(ang) * 12, 5, "#55c78b", 25, 80, 2, 3.5);
+                e.aiState = "chase";
+                e.stateTimer = e.cfg.fireCooldown * rand(0.88, 1.15);
+              }
+            } else {
+              // 保持中距离游走
+              if (d > e.cfg.preferredDist + 40) {
+                e.vx = nx * e.cfg.speed;
+                e.vy = ny * e.cfg.speed;
+              } else if (d < e.cfg.preferredDist - 65) {
+                e.vx = -nx * e.cfg.speed * 0.75;
+                e.vy = -ny * e.cfg.speed * 0.75;
+              } else {
+                // 缓慢横向绕走
+                e.vx = -ny * e.cfg.speed * 0.45;
+                e.vy = nx * e.cfg.speed * 0.45;
+              }
+              e.stateTimer -= dt;
+              if (e.stateTimer <= 0 && d < 460) {
+                e.aiState = "windup";
+                e.stateTimer = e.cfg.windupTime;
+              }
+            }
+          }
+
+          // 应用击退衰减
+          e.x += (e.vx + e.kbX) * dt;
+          e.y += (e.vy + e.kbY) * dt;
+          e.kbX *= Math.pow(0.002, dt);
+          e.kbY *= Math.pow(0.002, dt);
+
+          e.x = clamp(e.x, pad, A.width - pad);
+          e.y = clamp(e.y, pad, A.height - pad);
+        }
+
+        // 妖兽间轻量级排斥，避免完全堆叠成一点
+        const len = state.enemies.length;
+        for (let i = 0; i < len; i++) {
+          const a = state.enemies[i];
+          for (let j = i + 1; j < len; j++) {
+            const b = state.enemies[j];
+            const rx = b.x - a.x;
+            const ry = b.y - a.y;
+            const minD = (a.radius + b.radius) * 0.85;
+            const dSq = rx * rx + ry * ry;
+            if (dSq > 0.01 && dSq < minD * minD) {
+              const d = Math.sqrt(dSq);
+              const push = (minD - d) * 0.35;
+              const px = (rx / d) * push;
+              const py = (ry / d) * push;
+              a.x -= px; a.y -= py;
+              b.x += px; b.y += py;
+            }
+          }
+        }
+
+        // 妖兽与玩家接触判定 + 清理阵亡妖兽
+        const alive = [];
+        for (const e of state.enemies) {
+          if (e.hp <= 0) continue;
+          if (dist(e.x, e.y, p.x, p.y) < e.radius + p.radius - 3) {
+            damagePlayer(state, e.damage);
+          }
+          alive.push(e);
+        }
+        state.enemies = alive;
+      }
+
+      function updateDrops(state, dt) {
+        const p = state.player;
+        const pickupR = state.stats.pickupRadius;
+        const remaining = [];
+
+        for (const d of state.drops) {
+          const distToPlayer = dist(d.x, d.y, p.x, p.y);
+          if (!d.magnetized && distToPlayer <= pickupR) {
+            d.magnetized = true;
+            d.speed = 240;
+          }
+          if (d.magnetized) {
+            d.speed = Math.min(920, d.speed + 1250 * dt);
+            const ang = Math.atan2(p.y - d.y, p.x - d.x);
+            d.x += Math.cos(ang) * d.speed * dt;
+            d.y += Math.sin(ang) * d.speed * dt;
+          }
+
+          if (dist(d.x, d.y, p.x, p.y) <= p.radius + 12) {
+            if (d.type === "spirit_stone") {
+              state.stones += d.value;
+              state.totalStonesEarned += d.value;
+              grantXp(state, d.xp);
+              state.justPickedStone = true;
+            } else if (d.type === "magnet_orb") {
+              // 全屏吸灵石特效！
+              let pulled = 0;
+              for (const other of state.drops) {
+                if (other.type === "spirit_stone") {
+                  other.magnetized = true;
+                  other.speed = Math.max(other.speed, 460);
+                  pulled++;
+                }
+              }
+              addShake(state, 5);
+              addFloatingText(state, p.x, p.y - 34, pulled > 0 ? `万灵归宗! (${pulled})` : "聚灵阵启!", "#e0a838", 22, true);
+              state.effects.push({
+                type: "ring",
+                x: p.x,
+                y: p.y,
+                rStart: 18,
+                rEnd: 780,
+                color: "#e0a838",
+                lineWidth: 5,
+                life: 0.58,
+                maxLife: 0.58,
+              });
+            } else if (d.type === "heal_fruit") {
+              const before = p.hp;
+              p.hp = Math.min(state.stats.maxHp, p.hp + d.healAmount);
+              const healed = Math.round(p.hp - before);
+              addFloatingText(state, p.x, p.y - 26, `+${healed || d.healAmount} 气血`, "#3da383", 18, false);
+              spawnParticles(state, p.x, p.y, 10, "#4cc99b", 30, 100, 2, 4, 24);
+            }
+          } else {
+            remaining.push(d);
+          }
+        }
+        state.drops = remaining;
+      }
+
+      function updateParticlesAndFx(state, dt) {
+        state.particles = state.particles.filter(pt => {
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vx *= Math.pow(pt.drag, dt * 60);
+          pt.vy *= Math.pow(pt.drag, dt * 60);
+          pt.life -= dt;
+          return pt.life > 0;
+        });
+
+        state.effects = state.effects.filter(fx => {
+          fx.life -= dt;
+          return fx.life > 0;
+        });
+
+        state.floatingTexts = state.floatingTexts.filter(ft => {
+          ft.x += ft.vx * dt;
+          ft.y += ft.vy * dt;
+          ft.vy += 95 * dt;
+          ft.life -= dt;
+          return ft.life > 0;
+        });
+
+        state.decals = state.decals.filter(d => {
+          d.life -= dt;
+          return d.life > 0;
+        });
+      }
+
+      // ================= 升级与坊市系统 =================
+
+      function rollLevelUpChoices(state) {
+        const pool = [...CFG.UPGRADE_CARDS];
+        const choices = [];
+        for (let i = 0; i < 4 && pool.length > 0; i++) {
+          const idx = Math.floor(Math.random() * pool.length);
+          const card = pool.splice(idx, 1)[0];
+          const tier = rollTier(state.wave, state.stats.luck, 4);
+          choices.push({
+            id: card.id,
+            name: card.name,
+            stat: card.stat,
+            icon: card.icon,
+            tier,
+            value: card.values[tier],
+            hint: card.hint,
+          });
+        }
+        state.levelUpChoices = choices;
+      }
+
+      function applyLevelUpChoice(state, index) {
+        const choice = state.levelUpChoices[index];
+        if (!choice) return;
+        state.bonusStats[choice.stat] = (state.bonusStats[choice.stat] || 0) + choice.value;
+        state.stats = computeStats(state);
+        state.pendingLevelUps = Math.max(0, state.pendingLevelUps - 1);
+
+        if (state.pendingLevelUps > 0) {
+          state.levelUpRerollCost = Math.max(2, state.wave + 1);
+          rollLevelUpChoices(state);
+        } else {
+          enterShopPhase(state);
+        }
+      }
+
+      function rerollLevelUp(state) {
+        if (state.stones < state.levelUpRerollCost) return false;
+        state.stones -= state.levelUpRerollCost;
+        state.levelUpRerollCost += Math.max(2, Math.ceil(state.wave * 0.6));
+        rollLevelUpChoices(state);
+        return true;
+      }
+
+      function makeShopOffer(state, forceWeapon = false, forcedWeaponId = null, forcedTier = null) {
+        const weaponIds = Object.keys(CFG.WEAPONS);
+        const pickWeapon = forceWeapon || forcedWeaponId || Math.random() < (state.weapons.length < 6 ? 0.52 : 0.38);
+
+        if (pickWeapon) {
+          const wId = forcedWeaponId || weaponIds[Math.floor(Math.random() * weaponIds.length)];
+          const tier = forcedTier || rollTier(state.wave, state.stats.luck, 4);
+          const tCfg = CFG.WEAPONS[wId].tiers[tier];
+          const waveInflation = 1 + (state.wave - 1) * 0.08;
+          return {
+            uid: Math.random().toString(36).slice(2, 9),
+            category: "weapon",
+            id: wId,
+            tier,
+            price: Math.round(tCfg.price * waveInflation),
+            locked: false,
+            sold: false,
+          };
+        } else {
+          // 依据品阶筛选合适丹药/功法
+          const targetTier = rollTier(state.wave, state.stats.luck, 4);
+          let candidates = CFG.ITEMS.filter(it => it.tier === targetTier);
+          if (candidates.length === 0) candidates = CFG.ITEMS;
+          const item = candidates[Math.floor(Math.random() * candidates.length)];
+          const waveInflation = 1 + (state.wave - 1) * 0.07;
+          return {
+            uid: Math.random().toString(36).slice(2, 9),
+            category: "item",
+            id: item.id,
+            tier: item.tier,
+            price: Math.round(item.price * waveInflation),
+            locked: false,
+            sold: false,
+          };
+        }
+      }
+
+      function rollShopOffers(state, keepLocked = true) {
+        // 第1波首次进坊市：保底刷出 1把凡品飞剑（方便直接体验合炼）+ 1张凡品雷符（体验弹射）+ 2件丹药功法
+        if (state.wave === 1 && state.shopRerollCount === 0 && state.shopOffers.length === 0) {
+          state.shopOffers = [
+            makeShopOffer(state, true, "flying_sword", 1),
+            makeShopOffer(state, true, "thunder_talisman", 1),
+            makeShopOffer(state, false),
+            makeShopOffer(state, false),
+          ];
+          return;
+        }
+
+        const nextOffers = [];
+        const guaranteeWeapons = state.wave <= 2 && state.weapons.length < 4 ? 2 : 1;
+        let weaponCount = 0;
+
+        for (let i = 0; i < 4; i++) {
+          const prev = state.shopOffers[i];
+          if (keepLocked && prev && prev.locked && !prev.sold) {
+            nextOffers.push({ ...prev });
+            if (prev.category === "weapon") weaponCount++;
+          } else {
+            const needWeapon = weaponCount < guaranteeWeapons && i >= 4 - (guaranteeWeapons - weaponCount);
+            const offer = makeShopOffer(state, needWeapon);
+            if (offer.category === "weapon") weaponCount++;
+            nextOffers.push(offer);
+          }
+        }
+        state.shopOffers = nextOffers;
+      }
+
+      function enterShopPhase(state) {
+        state.stats = computeStats(state);
+        state.shopRerollCount = 0;
+        state.shopRerollCost = Math.max(2, state.wave + 1);
+        rollShopOffers(state, true);
+        state.phase = "SHOP";
+      }
+
+      function rerollShop(state) {
+        if (state.stones < state.shopRerollCost) return false;
+        state.stones -= state.shopRerollCost;
+        state.shopRerollCount += 1;
+        state.shopRerollCost += Math.max(2, Math.ceil(state.wave * 0.65));
+        rollShopOffers(state, true);
+        return true;
+      }
+
+      function toggleOfferLock(state, offerUid) {
+        const offer = state.shopOffers.find(o => o.uid === offerUid);
+        if (!offer || offer.sold) return false;
+        offer.locked = !offer.locked;
+        return offer.locked;
+      }
+
+      // 判断某件商品是否能购买，以及槽位已满时是否可“购入直接合炼”
+      function canBuyOffer(state, offer) {
+        if (!offer || offer.sold) return { ok: false, reason: "已售罄" };
+        if (state.stones < offer.price) return { ok: false, reason: "灵石不足" };
+        if (offer.category === "weapon") {
+          if (state.weapons.length < CFG.MAX_WEAPON_SLOTS) {
+            return { ok: true, mode: "equip" };
+          }
+          const mergeIdx = state.weapons.findIndex(w => w.id === offer.id && w.tier === offer.tier && w.tier < 4);
+          if (mergeIdx >= 0) {
+            return { ok: true, mode: "buy_merge", mergeIdx };
+          }
+          return { ok: false, reason: "法宝槽位已满" };
+        }
+        return { ok: true, mode: "item" };
+      }
+
+      function buyOffer(state, offerUid) {
+        const offer = state.shopOffers.find(o => o.uid === offerUid);
+        const check = canBuyOffer(state, offer);
+        if (!check.ok) return { ok: false, message: check.reason };
+
+        state.stones -= offer.price;
+        offer.sold = true;
+        offer.locked = false;
+
+        if (offer.category === "weapon") {
+          const wDef = CFG.WEAPONS[offer.id];
+          if (check.mode === "buy_merge") {
+            state.weapons[check.mergeIdx].tier += 1;
+            state.stats = computeStats(state);
+            const newTierName = CFG.TIERS[state.weapons[check.mergeIdx].tier].name;
+            return { ok: true, message: `购入并合炼成功！晋升【${newTierName} · ${wDef.name}】` };
+          } else {
+            state.weapons.push(
+              createWeaponInstance(offer.id, offer.tier, state.weapons.length, state.weapons.length + 1, state.player.x, state.player.y)
+            );
+            state.stats = computeStats(state);
+            return { ok: true, message: `装备【${CFG.TIERS[offer.tier].name} · ${wDef.name}】` };
+          }
+        } else {
+          const existing = state.items.find(it => it.id === offer.id);
+          if (existing) existing.count += 1;
+          else state.items.push({ id: offer.id, count: 1 });
+          state.stats = computeStats(state);
+          const itemDef = CFG.ITEMS.find(it => it.id === offer.id);
+          return { ok: true, message: `习得【${itemDef.name}】` };
+        }
+      }
+
+      function canMergeWeapon(state, slotIndex) {
+        const w = state.weapons[slotIndex];
+        if (!w || w.tier >= 4) return -1;
+        return state.weapons.findIndex((other, idx) => idx !== slotIndex && other.id === w.id && other.tier === w.tier);
+      }
+
+      function mergeWeapon(state, slotIndex) {
+        const partnerIdx = canMergeWeapon(state, slotIndex);
+        if (partnerIdx < 0) return { ok: false, message: "需两件同名同品阶法宝方可合炼" };
+
+        const target = state.weapons[slotIndex];
+        target.tier += 1;
+        state.weapons.splice(partnerIdx, 1);
+        state.stats = computeStats(state);
+
+        const wDef = CFG.WEAPONS[target.id];
+        const tierName = CFG.TIERS[target.tier].name;
+        return { ok: true, message: `合炼功成！获得【${tierName} · ${wDef.name}】` };
+      }
+
+      function getWeaponSellPrice(weapon) {
+        const base = CFG.WEAPONS[weapon.id].tiers[weapon.tier].price;
+        return Math.max(4, Math.round(base * 0.5));
+      }
+
+      function sellWeapon(state, slotIndex) {
+        if (state.weapons.length <= 1) {
+          return { ok: false, message: "至少需保留一件本命法宝护身" };
+        }
+        const w = state.weapons[slotIndex];
+        if (!w) return { ok: false, message: "槽位为空" };
+        const refund = getWeaponSellPrice(w);
+        state.weapons.splice(slotIndex, 1);
+        state.stones += refund;
+        state.stats = computeStats(state);
+        return { ok: true, message: `出售法宝，回收 ${refund} 灵石` };
+      }
+
+      // 触发波次结束过渡（妖兽消散 -> 全屏吸收残留灵石 -> 灵脉收益 -> 突破/坊市）
+      function beginWaveClear(state) {
+        state.phase = "WAVE_CLEAR";
+        state.waveClearTimer = 0.95;
+        state.spawners = [];
+        state.enemyProjectiles = [];
+
+        // 场上残余妖兽化为墨雾消散
+        for (const e of state.enemies) {
+          spawnParticles(state, e.x, e.y, 10, "#3a4a4d", 25, 110, 2, 5, 25);
+        }
+        state.enemies = [];
+
+        // 场上所有残留灵石自动聚拢吸收
+        for (const d of state.drops) {
+          if (d.type === "spirit_stone") {
+            d.magnetized = true;
+            d.speed = 560;
+          }
+        }
+        addShake(state, 3.5);
+      }
+
+      function enterLevelUpPhase(state) {
+        state.levelUpRerollCost = Math.max(2, state.wave + 1);
+        rollLevelUpChoices(state);
+        state.phase = "LEVEL_UP";
+      }
+
+      function finishWaveClear(state) {
+        // 仍有极少数极远灵石未到达，直接折算入账
+        for (const d of state.drops) {
+          if (d.type === "spirit_stone") {
+            state.stones += d.value;
+            state.totalStonesEarned += d.value;
+            grantXp(state, d.xp);
+          }
+        }
+        state.drops = [];
+
+        // 灵脉结算
+        const veinIncome = Math.max(0, Math.round(state.stats.spiritVein));
+        state.lastWaveVeinIncome = veinIncome;
+        state.stones += veinIncome;
+        state.totalStonesEarned += veinIncome;
+
+        // 灵脉随波次自然滋长（至少 +1，若有灵脉）
+        if (veinIncome > 0) {
+          state.bonusStats.spiritVein = (state.bonusStats.spiritVein || 0) + Math.max(1, Math.floor(veinIncome * 0.08));
+        }
+
+        // 若通关第 10 波且未开启无尽模式，先祝贺渡劫功成
+        if (state.wave === CFG.VICTORY_WAVE && !state.endlessMode) {
+          state.phase = "VICTORY";
+          return;
+        }
+
+        if (state.pendingLevelUps > 0) {
+          enterLevelUpPhase(state);
+        } else {
+          enterShopPhase(state);
+        }
+      }
+
+      // 主循环步进
+      function step(state, rawDt, viewW, viewH) {
+        const dt = Math.min(rawDt, 0.05);
+        state.time += dt;
+        state.justPickedStone = false;
+
+        // 标题背景轻微动画演示
+        if (state.phase === "TITLE") {
+          const cx = CFG.ARENA.width / 2;
+          const cy = CFG.ARENA.height / 2;
+          state.player.x = cx + Math.cos(state.time * 0.5) * 40;
+          state.player.y = cy + Math.sin(state.time * 0.7) * 24;
+          state.camera.x = state.player.x - viewW / 2;
+          state.camera.y = state.player.y - viewH / 2;
+          state.weapons.forEach((w, idx) => {
+            const ang = state.time * 1.6 + (idx / Math.max(1, state.weapons.length)) * Math.PI * 2;
+            w.x = state.player.x + Math.cos(ang) * 52;
+            w.y = state.player.y + Math.sin(ang) * 52;
+            w.angle = ang + Math.PI / 2;
+          });
+          return;
+        }
+
+        if (state.phase !== "PLAYING" && state.phase !== "WAVE_CLEAR") {
+          return;
+        }
+
+        const p = state.player;
+        const A = CFG.ARENA;
+
+        // 玩家移动输入（键盘优先，兼容手机端触屏虚拟摇杆模拟量）
+        let ix = 0;
+        let iy = 0;
+        if (state.keys["KeyW"] || state.keys["ArrowUp"]) iy -= 1;
+        if (state.keys["KeyS"] || state.keys["ArrowDown"]) iy += 1;
+        if (state.keys["KeyA"] || state.keys["ArrowLeft"]) ix -= 1;
+        if (state.keys["KeyD"] || state.keys["ArrowRight"]) ix += 1;
+        if (ix !== 0 || iy !== 0) {
+          const len = Math.hypot(ix, iy);
+          ix /= len;
+          iy /= len;
+          if (ix !== 0) p.facing = ix > 0 ? 1 : -1;
+        } else if (state.touch && state.touch.active) {
+          ix = state.touch.dx;
+          iy = state.touch.dy;
+          if (Math.abs(ix) > 0.08) p.facing = ix > 0 ? 1 : -1;
+        }
+
+        p.vx = ix * state.stats.moveSpeed;
+        p.vy = iy * state.stats.moveSpeed;
+        p.x = clamp(p.x + p.vx * dt, A.wallMargin, A.width - A.wallMargin);
+        p.y = clamp(p.y + p.vy * dt, A.wallMargin, A.height - A.wallMargin);
+
+        // 奔跑踏尘微粒
+        if ((ix !== 0 || iy !== 0) && Math.random() < 0.28) {
+          spawnParticles(state, p.x, p.y + 13, 1, "rgba(130, 118, 96, 0.35)", 6, 24, 1.8, 3.2);
+        }
+
+        if (p.invulnTimer > 0) p.invulnTimer -= dt;
+
+        // 回元（每秒自动回血）
+        if (state.phase === "PLAYING" && state.stats.hpRegen > 0 && p.hp < state.stats.maxHp) {
+          p.hp = Math.min(state.stats.maxHp, p.hp + state.stats.hpRegen * dt);
+        }
+
+        // 镜头平滑跟随与震动衰减
+        const targetCamX = clamp(p.x - viewW / 2, -120, Math.max(-120, A.width - viewW + 120));
+        const targetCamY = clamp(p.y - viewH / 2, -100, Math.max(-100, A.height - viewH + 100));
+        if (viewW >= A.width + 240) {
+          state.camera.x = (A.width - viewW) / 2;
+        } else {
+          state.camera.x += (targetCamX - state.camera.x) * Math.min(1, dt * 8);
+        }
+        if (viewH >= A.height + 200) {
+          state.camera.y = (A.height - viewH) / 2;
+        } else {
+          state.camera.y += (targetCamY - state.camera.y) * Math.min(1, dt * 8);
+        }
+        state.camera.shake = Math.max(0, state.camera.shake - dt * 28);
+
+        if (state.phase === "PLAYING") {
+          state.waveElapsed += dt;
+          state.waveTimer = Math.max(0, state.waveTimer - dt);
+
+          // 刷新预警阵纹
+          state.spawnTimer -= dt;
+          if (state.spawnTimer <= 0 && state.enemies.length + state.spawners.length < state.waveCfg.maxEnemies) {
+            spawnEnemyWarning(state);
+            // 中后期偶尔双刷
+            if (state.wave >= 4 && Math.random() < 0.35) spawnEnemyWarning(state);
+            state.spawnTimer = state.waveCfg.spawnInterval * rand(0.85, 1.15);
+          }
+
+          // 预警到期生成妖兽
+          const stillSpawning = [];
+          for (const sp of state.spawners) {
+            sp.timer -= dt;
+            if (sp.timer <= 0) materializeEnemy(state, sp);
+            else stillSpawning.push(sp);
+          }
+          state.spawners = stillSpawning;
+
+          // 更新法宝、妖兽、远程弹幕、掉落物
+          updateWeapons(state, dt);
+          updateEnemies(state, dt);
+
+          // 远程吐息弹幕
+          const activeProjs = [];
+          for (const pr of state.enemyProjectiles) {
+            pr.x += pr.vx * dt;
+            pr.y += pr.vy * dt;
+            pr.life -= dt;
+            if (pr.life <= 0 || pr.x < 10 || pr.x > A.width - 10 || pr.y < 10 || pr.y > A.height - 10) {
+              continue;
+            }
+            if (dist(pr.x, pr.y, p.x, p.y) <= pr.radius + p.radius - 2) {
+              damagePlayer(state, pr.damage);
+              spawnParticles(state, pr.x, pr.y, 6, "#5ee09b", 35, 100, 2, 3.5);
+              continue;
+            }
+            activeProjs.push(pr);
+          }
+          state.enemyProjectiles = activeProjs;
+
+          updateDrops(state, dt);
+          updateParticlesAndFx(state, dt);
+
+          if (state.phase === "PLAYING" && state.waveTimer <= 0) {
+            beginWaveClear(state);
+          }
+        } else if (state.phase === "WAVE_CLEAR") {
+          updateWeapons(state, dt);
+          updateDrops(state, dt);
+          updateParticlesAndFx(state, dt);
+          state.waveClearTimer -= dt;
+          if (state.waveClearTimer <= 0) {
+            finishWaveClear(state);
+          }
+        }
+      }
+
+      return {
+        createInitialState,
+        computeStats,
+        startWave,
+        step,
+        applyLevelUpChoice,
+        rerollLevelUp,
+        rerollShop,
+        toggleOfferLock,
+        canBuyOffer,
+        buyOffer,
+        canMergeWeapon,
+        mergeWeapon,
+        getWeaponSellPrice,
+        sellWeapon,
+        enterLevelUpPhase,
+        enterShopPhase,
+      };
+    })();
+  </script>
+
+  <!-- =========================================================================
+       MODULE 4: UI 控制器与主程序入口
+       ========================================================================= -->
+  <script id="game-ui">
+    (function () {
+      const CFG = window.GAME_CONFIG;
+
+      // 兼容不支持原生 CanvasRenderingContext2D.roundRect 的旧版浏览器
+      function traceRoundRect(ctx, x, y, w, h, r) {
+        if (typeof ctx.roundRect === "function") {
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, r);
+          return;
+        }
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+      const Engine = window.GameEngine;
+      const Renderer = window.GameRenderer;
+
+      const canvas = document.getElementById("game-canvas");
+      const ctx = canvas.getContext("2d");
+
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let state = Engine.createInitialState("sword_cultivator");
+      let selectedCharId = "sword_cultivator";
+      let lastPhase = state.phase;
+      let toastTimer = null;
+      let bannerTimer = null;
+
+      // DOM 引用
+      const els = {
+        hud: document.getElementById("hud"),
+        hudCharBadge: document.getElementById("hud-char-badge"),
+        hudRealm: document.getElementById("hud-realm-text"),
+        hudStonePill: document.getElementById("hud-stone-pill"),
+        hudStones: document.getElementById("hud-stones"),
+        hudHpTrail: document.getElementById("hud-hp-trail"),
+        hudHpFill: document.getElementById("hud-hp-fill"),
+        hudHpText: document.getElementById("hud-hp-text"),
+        hudXpFill: document.getElementById("hud-xp-fill"),
+        hudWaveTitle: document.getElementById("hud-wave-title"),
+        hudTimer: document.getElementById("hud-timer"),
+        hudKills: document.getElementById("hud-kills"),
+        hudVein: document.getElementById("hud-vein"),
+        hudWeaponsStrip: document.getElementById("hud-weapons-strip"),
+        hudControlsTip: document.getElementById("hud-controls-tip"),
+        waveBanner: document.getElementById("wave-banner"),
+        waveBannerText: document.getElementById("wave-banner-text"),
+        waveBannerSub: document.getElementById("wave-banner-sub"),
+
+        titleOverlay: document.getElementById("title-overlay"),
+        charGrid: document.getElementById("char-grid"),
+        btnStart: document.getElementById("btn-start-game"),
+
+        levelupOverlay: document.getElementById("levelup-overlay"),
+        levelupBadge: document.getElementById("levelup-badge"),
+        levelupPending: document.getElementById("levelup-pending"),
+        levelupRerollCost: document.getElementById("levelup-reroll-cost"),
+        btnLevelupReroll: document.getElementById("btn-levelup-reroll"),
+        upgradeGrid: document.getElementById("upgrade-grid"),
+
+        shopOverlay: document.getElementById("shop-overlay"),
+        shopWaveBadge: document.getElementById("shop-wave-badge"),
+        shopIncomeBadge: document.getElementById("shop-income-badge"),
+        shopStones: document.getElementById("shop-stones"),
+        shopRerollCost: document.getElementById("shop-reroll-cost"),
+        btnShopReroll: document.getElementById("btn-shop-reroll"),
+        shopOffersGrid: document.getElementById("shop-offers-grid"),
+        weaponCountLabel: document.getElementById("weapon-count-label"),
+        synergyList: document.getElementById("synergy-list"),
+        weaponSlotsGrid: document.getElementById("weapon-slots-grid"),
+        itemsTray: document.getElementById("items-tray"),
+        shopRealmLabel: document.getElementById("shop-realm-label"),
+        shopStatsList: document.getElementById("shop-stats-list"),
+        btnNextWave: document.getElementById("btn-next-wave"),
+
+        pauseOverlay: document.getElementById("pause-overlay"),
+        pauseStatsList: document.getElementById("pause-stats-list"),
+        btnPause: document.getElementById("btn-pause"),
+        btnResume: document.getElementById("btn-resume"),
+        btnPauseRestart: document.getElementById("btn-pause-restart"),
+
+        endOverlay: document.getElementById("end-overlay"),
+        endTitle: document.getElementById("end-title"),
+        endSubtitle: document.getElementById("end-subtitle"),
+        endSummary: document.getElementById("end-summary"),
+        btnContinueEndless: document.getElementById("btn-continue-endless"),
+        btnRestart: document.getElementById("btn-restart"),
+        btnBackTitle: document.getElementById("btn-back-title"),
+
+        tooltip: document.getElementById("tooltip"),
+        toast: document.getElementById("toast"),
+      };
+
+      function getRealmName(level) {
+        const list = CFG.REALM_NAMES;
+        return list[Math.min(list.length - 1, Math.max(0, level - 1))];
+      }
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove("show"), 1900);
+      }
+
+      function showWaveBanner(title, sub) {
+        els.waveBannerText.textContent = title;
+        els.waveBannerSub.textContent = sub;
+        els.waveBanner.classList.add("show");
+        clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(() => els.waveBanner.classList.remove("show"), 2000);
+      }
+
+      function showTooltip(e, html) {
+        els.tooltip.innerHTML = html;
+        els.tooltip.style.display = "block";
+        moveTooltip(e);
+      }
+
+      function moveTooltip(e) {
+        if (els.tooltip.style.display !== "block") return;
+        const pad = 14;
+        const rect = els.tooltip.getBoundingClientRect();
+        let x = e.clientX + pad;
+        let y = e.clientY + pad;
+        if (x + rect.width > window.innerWidth - 10) x = e.clientX - rect.width - pad;
+        if (y + rect.height > window.innerHeight - 10) y = e.clientY - rect.height - pad;
+        els.tooltip.style.left = `${Math.max(8, x)}px`;
+        els.tooltip.style.top = `${Math.max(8, y)}px`;
+      }
+
+      function hideTooltip() {
+        els.tooltip.style.display = "none";
+      }
+
+      function attachTooltip(node, htmlBuilder) {
+        node.addEventListener("mouseenter", e => showTooltip(e, typeof htmlBuilder === "function" ? htmlBuilder() : htmlBuilder));
+        node.addEventListener("mousemove", moveTooltip);
+        node.addEventListener("mouseleave", hideTooltip);
+      }
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      // ================= 渲染主界面出身卡 =================
+      function renderCharacterCards() {
+        els.charGrid.innerHTML = "";
+        for (const ch of CFG.CHARACTERS) {
+          const card = document.createElement("div");
+          card.className = `char-card ${ch.id === selectedCharId ? "selected" : ""} ${ch.unlocked ? "" : "locked"}`;
+          card.innerHTML = `
+            <div class="char-top">
+              <div class="char-name">${ch.name}</div>
+              <span class="char-badge ${ch.unlocked ? "active" : "soon"}">${ch.unlocked ? "已开放" : "敬请期待"}</span>
+            </div>
+            <div class="char-desc">${ch.desc}</div>
+            <ul class="char-traits">
+              ${ch.traits.map(t => `<li class="${t.positive ? "trait-pos" : "trait-neg"}">${t.positive ? "＋" : "－"} ${t.text}</li>`).join("")}
+            </ul>
+          `;
+          if (ch.unlocked) {
+            card.addEventListener("click", () => {
+              selectedCharId = ch.id;
+              renderCharacterCards();
+            });
+          }
+          els.charGrid.appendChild(card);
+        }
+      }
+
+      // ================= 渲染修仙属性表 =================
+      function renderStatsList(container) {
+        container.innerHTML = "";
+        const s = state.stats;
+        const ch = CFG.CHARACTERS.find(c => c.id === state.characterId) || CFG.CHARACTERS[0];
+
+        for (const def of CFG.STAT_DEFS) {
+          const val = s[def.key] || 0;
+          const base = ch.baseStats[def.key] || 0;
+          const row = document.createElement("div");
+          row.className = "stat-row";
+
+          let extraText = "";
+          if (def.key === "agility") {
+            extraText = ` <span style="font-size:10.5px;color:var(--ink-mid)">(闪避 ${Math.round(s.dodgeChance)}%)</span>`;
+          } else if (def.key === "armor") {
+            const dr = Math.round((1 - 100 / (100 + Math.max(0, val) * 8)) * 100);
+            extraText = ` <span style="font-size:10.5px;color:var(--ink-mid)">(减伤 ${dr}%)</span>`;
+          }
+
+          const valClass = val > base ? "positive" : (val < base ? "negative" : "");
+          row.innerHTML = `
+            <span class="stat-row-name"><span>${def.icon}</span><span>${def.name}</span></span>
+            <span class="stat-row-val ${valClass}">${def.fmt(val)}${def.unit === "%" ? "" : def.unit}${extraText}</span>
+          `;
+          attachTooltip(row, `<div class="tt-title">${def.icon} ${def.name}</div><div>${def.desc}</div>`);
+          container.appendChild(row);
+        }
+      }
+
+      // ================= 渲染战斗 HUD =================
+      function renderHudWeapons() {
+        els.hudWeaponsStrip.innerHTML = "";
+        for (let i = 0; i < CFG.MAX_WEAPON_SLOTS; i++) {
+          const w = state.weapons[i];
+          const pip = document.createElement("div");
+          if (w) {
+            const tier = CFG.TIERS[w.tier];
+            const def = CFG.WEAPONS[w.id];
+            pip.className = "hud-weapon-pip";
+            pip.style.borderColor = tier.color;
+            pip.style.background = tier.bg;
+            pip.innerHTML = Renderer.getIconSVG(def.icon, tier.color);
+          } else {
+            pip.className = "hud-weapon-pip empty";
+          }
+          els.hudWeaponsStrip.appendChild(pip);
+        }
+      }
+
+      let lastHudStones = -1;
+      function updateHud() {
+        const p = state.player;
+        const s = state.stats;
+        const hpPct = clampPct((p.hp / s.maxHp) * 100);
+        const xpPct = clampPct((state.xp / state.xpToNext) * 100);
+
+        els.hudRealm.textContent = getRealmName(state.level);
+        els.hudStones.textContent = state.stones;
+        if (state.stones !== lastHudStones) {
+          lastHudStones = state.stones;
+          els.hudStonePill.classList.add("bump");
+          setTimeout(() => els.hudStonePill.classList.remove("bump"), 110);
+        }
+
+        els.hudHpFill.style.width = `${hpPct}%`;
+        els.hudHpTrail.style.width = `${hpPct}%`;
+        els.hudHpText.textContent = `${Math.ceil(p.hp)} / ${s.maxHp}`;
+        els.hudXpFill.style.width = `${xpPct}%`;
+
+        els.hudWaveTitle.textContent = `第 ${state.wave} 波 · ${state.waveCfg.title}`;
+        const sec = Math.ceil(state.waveTimer);
+        els.hudTimer.textContent = sec;
+        els.hudTimer.classList.toggle("urgent", sec <= 5 && state.phase === "PLAYING");
+
+        els.hudKills.textContent = state.kills;
+        els.hudVein.textContent = `+${Math.round(s.spiritVein)}`;
+      }
+
+      function clampPct(v) { return Math.max(0, Math.min(100, v)); }
+
+      // ================= 渲染境界突破界面 =================
+      function renderLevelUpModal() {
+        hideTooltip();
+        els.levelupBadge.textContent = getRealmName(state.level);
+        els.levelupPending.textContent = state.pendingLevelUps;
+        els.levelupRerollCost.textContent = state.levelUpRerollCost;
+        els.btnLevelupReroll.disabled = state.stones < state.levelUpRerollCost;
+
+        els.upgradeGrid.innerHTML = "";
+        state.levelUpChoices.forEach((choice, idx) => {
+          const tier = CFG.TIERS[choice.tier];
+          const statDef = CFG.STAT_DEFS.find(d => d.key === choice.stat);
+          const unit = statDef ? statDef.unit : "";
+          const valText = choice.stat === "hpRegen" ? `+${choice.value.toFixed(1)}` : `+${choice.value}`;
+
+          const card = document.createElement("div");
+          card.className = "upgrade-card";
+          card.style.borderColor = tier.color;
+          card.style.background = `linear-gradient(180deg, #fffdf8 0%, ${tier.bg} 100%)`;
+          card.innerHTML = `
+            <span class="tier-badge" style="background:${tier.color}">${tier.name}</span>
+            <div class="upgrade-icon" style="color:${tier.color};border:1.5px solid ${tier.color}">${choice.icon}</div>
+            <div class="upgrade-name">${choice.name}</div>
+            <div class="upgrade-effect">${statDef.name} ${valText}${unit}</div>
+            <div class="upgrade-hint">${choice.hint}</div>
+          `;
+          card.addEventListener("click", () => {
+            Engine.applyLevelUpChoice(state, idx);
+            syncPhaseUI(true);
+          });
+          els.upgradeGrid.appendChild(card);
+        });
+      }
+
+      // ================= 渲染坊市商店界面 =================
+      function formatWeaponStatsLines(wId, tierNum) {
+        const def = CFG.WEAPONS[wId];
+        const t = def.tiers[tierNum];
+        const estDmg = Math.round(t.baseDamage + state.stats.spiritPower * t.spiritScale);
+        const effCd = (t.cooldown / state.stats.attackSpeedMult).toFixed(2);
+        return `
+          <div>伤害：<strong style="color:var(--ink-black)">${estDmg}</strong> <span style="color:var(--ink-mid)">(基础${t.baseDamage} + 灵力×${t.spiritScale})</span></div>
+          <div>冷却：<strong>${effCd}秒</strong>　射程：<strong>${Math.round(t.range + state.stats.range)}</strong></div>
+          <div class="stat-pos">${t.bonusText}</div>
+        `;
+      }
+
+      function formatItemStatsLines(itemDef) {
+        const lines = [];
+        for (const k in itemDef.stats) {
+          const val = itemDef.stats[k];
+          const statDef = CFG.STAT_DEFS.find(d => d.key === k);
+          if (!statDef) continue;
+          const cls = val >= 0 ? "stat-pos" : "stat-neg";
+          const sign = val >= 0 ? "+" : "";
+          const formatted = k === "hpRegen" ? val.toFixed(1) : val;
+          lines.push(`<div class="${cls}">${statDef.name} ${sign}${formatted}${statDef.unit}</div>`);
+        }
+        lines.push(`<div class="stat-note">${itemDef.desc}</div>`);
+        return lines.join("");
+      }
+
+      function renderShopModal() {
+        hideTooltip();
+        els.shopWaveBadge.textContent = `第 ${state.wave} 波休整`;
+        els.shopIncomeBadge.textContent = `灵脉生财 +${state.lastWaveVeinIncome} 灵石`;
+        els.shopStones.textContent = state.stones;
+        els.shopRerollCost.textContent = state.shopRerollCost;
+        els.btnShopReroll.disabled = state.stones < state.shopRerollCost;
+        els.shopRealmLabel.textContent = getRealmName(state.level);
+        els.btnNextWave.textContent = `迎战第 ${state.wave + 1} 波 ⚔`;
+
+        // 1) 渲染 4 个坊市商品格
+        els.shopOffersGrid.innerHTML = "";
+        for (const offer of state.shopOffers) {
+          const card = document.createElement("div");
+          if (offer.sold) {
+            card.className = "offer-card sold";
+            card.innerHTML = `<div style="font-family:var(--font-serif);font-size:18px;color:var(--ink-mid)">已归囊中</div>`;
+            els.shopOffersGrid.appendChild(card);
+            continue;
+          }
+
+          const tier = CFG.TIERS[offer.tier];
+          const isWeapon = offer.category === "weapon";
+          const def = isWeapon ? CFG.WEAPONS[offer.id] : CFG.ITEMS.find(it => it.id === offer.id);
+          const buyCheck = Engine.canBuyOffer(state, offer);
+
+          card.className = `offer-card ${offer.locked ? "locked-card" : ""}`;
+          card.style.borderColor = tier.color;
+          card.style.background = `linear-gradient(180deg, #fffdf8 0%, ${tier.bg} 100%)`;
+
+          const buyLabel = buyCheck.mode === "buy_merge"
+            ? `合炼购入 ◈${offer.price}`
+            : `购入 ◈${offer.price}`;
+
+          card.innerHTML = `
+            <div class="offer-head">
+              <div class="offer-icon" style="border-color:${tier.color}">${Renderer.getIconSVG(def.icon, tier.color)}</div>
+              <div class="offer-meta">
+                <div class="offer-name" style="color:${tier.color}">${def.name}</div>
+                <div class="offer-tags">
+                  <span class="tier-badge" style="background:${tier.color}">${tier.name}</span>
+                  <span class="kind-badge">${isWeapon ? def.tags[0] : def.kind}</span>
+                </div>
+              </div>
+            </div>
+            <div class="offer-stats">
+              ${isWeapon ? formatWeaponStatsLines(offer.id, offer.tier) : formatItemStatsLines(def)}
+            </div>
+            <div class="offer-footer">
+              <button class="btn ${buyCheck.mode === "buy_merge" ? "btn-gold" : "btn-ink"} btn-buy" ${buyCheck.ok ? "" : "disabled"} title="${buyCheck.ok ? "" : buyCheck.reason}">
+                ${buyLabel}
+              </button>
+              <button class="btn btn-paper btn-lock ${offer.locked ? "is-locked" : ""}">
+                ${offer.locked ? "已锁" : "锁定"}
+              </button>
+            </div>
+          `;
+
+          card.querySelector(".btn-buy").addEventListener("click", () => {
+            const res = Engine.buyOffer(state, offer.uid);
+            showToast(res.message);
+            renderShopModal();
+          });
+
+          card.querySelector(".btn-lock").addEventListener("click", () => {
+            const locked = Engine.toggleOfferLock(state, offer.uid);
+            showToast(locked ? `已锁定【${def.name}】，将保留至下波` : `已解除【${def.name}】锁定`);
+            renderShopModal();
+          });
+
+          els.shopOffersGrid.appendChild(card);
+        }
+
+        // 2) 渲染法宝流派羁绊
+        els.synergyList.innerHTML = "";
+        for (const syn of state.stats.activeSynergies) {
+          const pill = document.createElement("span");
+          pill.className = `synergy-pill ${syn.active ? "active" : ""}`;
+          pill.textContent = syn.active
+            ? `${syn.tag} (${syn.count}) · ${syn.active.label}`
+            : `${syn.tag} (${syn.count}/2)`;
+          const ttLines = syn.tiers.map(t =>
+            `<div style="color:${syn.count >= t.count ? "#7ae0b6" : "#a8b2b5"}">[${t.count}件] ${t.label}：${t.desc}</div>`
+          ).join("");
+          attachTooltip(pill, `<div class="tt-title">${syn.tag}羁绊</div>${ttLines}`);
+          els.synergyList.appendChild(pill);
+        }
+
+        // 3) 渲染 6 个本命法宝槽（支持一键合炼升阶 & 出售）
+        els.weaponCountLabel.textContent = `(${state.weapons.length} / ${CFG.MAX_WEAPON_SLOTS})`;
+        els.weaponSlotsGrid.innerHTML = "";
+        for (let i = 0; i < CFG.MAX_WEAPON_SLOTS; i++) {
+          const w = state.weapons[i];
+          const slot = document.createElement("div");
+
+          if (!w) {
+            slot.className = "weapon-slot-card empty";
+            slot.innerHTML = `<span>空槽 ${i + 1}</span>`;
+            els.weaponSlotsGrid.appendChild(slot);
+            continue;
+          }
+
+          const def = CFG.WEAPONS[w.id];
+          const tier = CFG.TIERS[w.tier];
+          const canMerge = Engine.canMergeWeapon(state, i) >= 0;
+          const sellPrice = Engine.getWeaponSellPrice(w);
+
+          slot.className = `weapon-slot-card ${canMerge ? "mergeable" : ""}`;
+          slot.style.borderColor = tier.color;
+          slot.style.background = `linear-gradient(180deg, #fffdf8 0%, ${tier.bg} 100%)`;
+
+          slot.innerHTML = `
+            <span class="tier-badge" style="background:${tier.color}">${tier.name}</span>
+            <div class="weapon-slot-icon">${Renderer.getIconSVG(def.icon, tier.color)}</div>
+            <div class="weapon-slot-name" style="color:${tier.color}">${def.name}</div>
+            <div class="weapon-slot-actions">
+              ${canMerge ? `<button class="btn btn-gold btn-merge" title="合并两件同阶法宝升阶">合炼</button>` : ""}
+              <button class="btn btn-paper btn-sell" ${state.weapons.length <= 1 ? "disabled" : ""} title="${state.weapons.length <= 1 ? "至少保留一件法宝" : `回收 ${sellPrice} 灵石`}">
+                售◈${sellPrice}
+              </button>
+            </div>
+          `;
+
+          // 悬停显示法宝详细面板（含合炼预览）
+          const nextTierHint = canMerge
+            ? `<div style="margin-top:5px;color:#f6d58e;border-top:1px solid rgba(255,255,255,0.18);padding-top:4px;">可合炼为【${CFG.TIERS[w.tier + 1].name}】：${def.tiers[w.tier + 1].bonusText}</div>`
+            : "";
+          attachTooltip(slot, () => `
+            <div class="tt-title">${tier.name} · ${def.name}</div>
+            <div>${def.desc}</div>
+            <div style="margin-top:4px;">${formatWeaponStatsLines(w.id, w.tier)}</div>
+            ${nextTierHint}
+          `);
+
+          const mergeBtn = slot.querySelector(".btn-merge");
+          if (mergeBtn) {
+            mergeBtn.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              const res = Engine.mergeWeapon(state, i);
+              showToast(res.message);
+              renderShopModal();
+            });
+          }
+
+          const sellBtn = slot.querySelector(".btn-sell");
+          sellBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const res = Engine.sellWeapon(state, i);
+            showToast(res.message);
+            renderShopModal();
+          });
+
+          els.weaponSlotsGrid.appendChild(slot);
+        }
+
+        // 4) 渲染已购丹药与功法
+        els.itemsTray.innerHTML = "";
+        if (state.items.length === 0) {
+          els.itemsTray.innerHTML = `<span style="font-size:12px;color:var(--ink-mid)">暂未购入丹药或功法</span>`;
+        } else {
+          for (const entry of state.items) {
+            const def = CFG.ITEMS.find(it => it.id === entry.id);
+            if (!def) continue;
+            const tier = CFG.TIERS[def.tier];
+            const chip = document.createElement("div");
+            chip.className = "item-chip";
+            chip.style.borderColor = tier.color;
+            chip.innerHTML = `
+              ${Renderer.getIconSVG(def.icon, tier.color)}
+              <span>${def.name}</span>
+              ${entry.count > 1 ? `<span class="item-count">×${entry.count}</span>` : ""}
+            `;
+            attachTooltip(chip, `<div class="tt-title">${tier.name} · ${def.name}${entry.count > 1 ? ` (×${entry.count})` : ""}</div>${formatItemStatsLines(def)}`);
+            els.itemsTray.appendChild(chip);
+          }
+        }
+
+        // 5) 渲染右侧修仙属性面板
+        renderStatsList(els.shopStatsList);
+      }
+
+      // ================= 渲染结算界面 =================
+      function renderEndModal(isVictory) {
+        hideTooltip();
+        els.endTitle.textContent = isVictory ? "渡劫功成" : "道消身陨";
+        els.endTitle.style.color = isVictory ? "var(--gold)" : "var(--vermilion)";
+        els.endSubtitle.textContent = isVictory
+          ? "十重妖潮皆已踏平！可继续深入无尽秘境，检验道果上限。"
+          : "漫漫仙途多劫难，重整旗鼓再求长生。";
+        els.btnContinueEndless.classList.toggle("hidden", !isVictory);
+
+        const maxTier = state.weapons.reduce((m, w) => Math.max(m, w.tier), 1);
+        const rows = [
+          { label: "到达波次", val: `第 ${state.wave} 波` },
+          { label: "修为境界", val: getRealmName(state.level) },
+          { label: "斩妖数量", val: `${state.kills} 只` },
+          { label: "累计灵石", val: `◈ ${state.totalStonesEarned}` },
+          { label: "最高法宝品阶", val: CFG.TIERS[maxTier].name },
+          { label: "携带法宝数", val: `${state.weapons.length} / ${CFG.MAX_WEAPON_SLOTS}` },
+        ];
+        els.endSummary.innerHTML = rows.map(r => `
+          <div class="summary-item">
+            <div class="summary-label">${r.label}</div>
+            <div class="summary-val">${r.val}</div>
+          </div>
+        `).join("");
+      }
+
+      function clearInputs() {
+        state.keys = {};
+        state.touch.active = false;
+        state.touch.id = null;
+        state.touch.dx = 0;
+        state.touch.dy = 0;
+      }
+
+      // ================= 阶段切换同步 =================
+      function syncPhaseUI(force = false) {
+        if (!force && state.phase === lastPhase) return;
+        lastPhase = state.phase;
+        hideTooltip();
+
+        els.titleOverlay.classList.toggle("hidden", state.phase !== "TITLE");
+        els.hud.classList.toggle("hidden", state.phase === "TITLE");
+        els.levelupOverlay.classList.toggle("hidden", state.phase !== "LEVEL_UP");
+        els.shopOverlay.classList.toggle("hidden", state.phase !== "SHOP");
+        els.pauseOverlay.classList.toggle("hidden", state.phase !== "PAUSED");
+        els.endOverlay.classList.toggle("hidden", state.phase !== "GAME_OVER" && state.phase !== "VICTORY");
+
+        if (state.phase === "TITLE") {
+          renderCharacterCards();
+        } else if (state.phase === "PLAYING") {
+          const ch = CFG.CHARACTERS.find(c => c.id === state.characterId);
+          els.hudCharBadge.textContent = ch ? ch.name : "散修";
+          renderHudWeapons();
+          updateHud();
+        } else if (state.phase === "WAVE_CLEAR") {
+          showWaveBanner("妖潮退散", `灵石尽归囊中 · 即将步入坊市`);
+        } else if (state.phase === "LEVEL_UP") {
+          clearInputs();
+          renderLevelUpModal();
+        } else if (state.phase === "SHOP") {
+          clearInputs();
+          renderShopModal();
+        } else if (state.phase === "PAUSED") {
+          clearInputs();
+          renderStatsList(els.pauseStatsList);
+        } else if (state.phase === "GAME_OVER") {
+          clearInputs();
+          renderEndModal(false);
+        } else if (state.phase === "VICTORY") {
+          clearInputs();
+          renderEndModal(true);
+        }
+      }
+
+      function startNewRun() {
+        state = Engine.createInitialState(selectedCharId);
+        Engine.startWave(state, 1, viewW, viewH);
+        syncPhaseUI(true);
+        showWaveBanner(`第一波 · ${state.waveCfg.title}`, "御剑斩妖 · 谨守灵台");
+      }
+
+      // ================= 事件绑定 =================
+      els.btnStart.addEventListener("click", startNewRun);
+
+      els.btnPause.addEventListener("click", () => {
+        if (state.phase === "PLAYING") {
+          state.phase = "PAUSED";
+          syncPhaseUI(true);
+        }
+      });
+
+      els.btnResume.addEventListener("click", () => {
+        if (state.phase === "PAUSED") {
+          state.phase = "PLAYING";
+          syncPhaseUI(true);
+        }
+      });
+
+      els.btnPauseRestart.addEventListener("click", startNewRun);
+      els.btnRestart.addEventListener("click", startNewRun);
+
+      els.btnBackTitle.addEventListener("click", () => {
+        state = Engine.createInitialState(selectedCharId);
+        state.phase = "TITLE";
+        syncPhaseUI(true);
+      });
+
+      els.btnContinueEndless.addEventListener("click", () => {
+        state.endlessMode = true;
+        if (state.pendingLevelUps > 0) {
+          Engine.enterLevelUpPhase(state);
+        } else {
+          Engine.enterShopPhase(state);
+        }
+        syncPhaseUI(true);
+      });
+
+      els.btnLevelupReroll.addEventListener("click", () => {
+        if (Engine.rerollLevelUp(state)) {
+          renderLevelUpModal();
+        } else {
+          showToast("灵石不足，无法重悟");
+        }
+      });
+
+      els.btnShopReroll.addEventListener("click", () => {
+        if (Engine.rerollShop(state)) {
+          renderShopModal();
+        } else {
+          showToast("灵石不足，无法刷新坊市");
+        }
+      });
+
+      els.btnNextWave.addEventListener("click", () => {
+        const nextWave = state.wave + 1;
+        Engine.startWave(state, nextWave, viewW, viewH);
+        syncPhaseUI(true);
+        showWaveBanner(`第 ${nextWave} 波 · ${state.waveCfg.title}`, `坚持 ${state.waveCfg.duration} 秒 · 妖潮来袭`);
+      });
+
+      window.addEventListener("keydown", e => {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+          e.preventDefault();
+        }
+        state.keys[e.code] = true;
+        if (e.code === "Escape" || e.code === "KeyP") {
+          if (state.phase === "PLAYING") {
+            state.phase = "PAUSED";
+            syncPhaseUI(true);
+          } else if (state.phase === "PAUSED") {
+            state.phase = "PLAYING";
+            syncPhaseUI(true);
+          }
+        }
+      });
+
+      window.addEventListener("keyup", e => {
+        state.keys[e.code] = false;
+      });
+
+      window.addEventListener("blur", clearInputs);
+
+      // 手机端触屏虚拟摇杆事件（桌面无触控时完全不显示）
+      const JOYSTICK_MAX_R = 54;
+      const JOYSTICK_DEADZONE = 6;
+      let isTouchDevice = false;
+
+      canvas.addEventListener("touchstart", e => {
+        if (state.phase !== "PLAYING" && state.phase !== "WAVE_CLEAR") return;
+        e.preventDefault();
+        if (!isTouchDevice) {
+          isTouchDevice = true;
+          if (els.hudControlsTip) els.hudControlsTip.textContent = "按住屏幕滑动操控摇杆走位";
+        }
+        if (state.touch.active) return;
+        const t = e.changedTouches[0];
+        if (!t) return;
+        state.touch.active = true;
+        state.touch.id = t.identifier;
+        state.touch.originX = t.clientX;
+        state.touch.originY = t.clientY;
+        state.touch.curX = t.clientX;
+        state.touch.curY = t.clientY;
+        state.touch.dx = 0;
+        state.touch.dy = 0;
+      }, { passive: false });
+
+      window.addEventListener("touchmove", e => {
+        if (!state.touch.active) return;
+        let matched = null;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === state.touch.id) {
+            matched = e.changedTouches[i];
+            break;
+          }
+        }
+        if (!matched) return;
+        e.preventDefault();
+        const vx = matched.clientX - state.touch.originX;
+        const vy = matched.clientY - state.touch.originY;
+        const d = Math.hypot(vx, vy);
+        const clamped = Math.min(JOYSTICK_MAX_R, d);
+        const ang = Math.atan2(vy, vx);
+        state.touch.curX = state.touch.originX + Math.cos(ang) * clamped;
+        state.touch.curY = state.touch.originY + Math.sin(ang) * clamped;
+        if (d <= JOYSTICK_DEADZONE) {
+          state.touch.dx = 0;
+          state.touch.dy = 0;
+        } else {
+          const mag = Math.min(1, (d - JOYSTICK_DEADZONE) / (JOYSTICK_MAX_R - JOYSTICK_DEADZONE));
+          state.touch.dx = Math.cos(ang) * mag;
+          state.touch.dy = Math.sin(ang) * mag;
+        }
+      }, { passive: false });
+
+      function endTouch(e) {
+        if (!state.touch.active) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === state.touch.id) {
+            state.touch.active = false;
+            state.touch.id = null;
+            state.touch.dx = 0;
+            state.touch.dy = 0;
+            break;
+          }
+        }
+      }
+      window.addEventListener("touchend", endTouch);
+      window.addEventListener("touchcancel", endTouch);
+
+      window.addEventListener("resize", resizeCanvas);
+
+      // 暴露调试入口，方便策划测试数值与波次
+      window.__SANXIU_DEBUG__ = {
+        getState: () => state,
+        addStones: n => { state.stones += n; if (state.phase === "SHOP") renderShopModal(); updateHud(); },
+        skipWave: () => { if (state.phase === "PLAYING") state.waveTimer = 0.05; },
+      };
+
+      // ================= 主循环 =================
+      resizeCanvas();
+      syncPhaseUI(true);
+
+      let prevTs = performance.now();
+      function frame(ts) {
+        const dt = (ts - prevTs) / 1000;
+        prevTs = ts;
+
+        Engine.step(state, dt, viewW, viewH);
+        Renderer.render(ctx, state, viewW, viewH);
+
+        if (state.phase === "PLAYING" || state.phase === "WAVE_CLEAR") {
+          updateHud();
+        }
+        syncPhaseUI(false);
+
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
