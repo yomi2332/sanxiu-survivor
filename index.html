@@ -751,7 +751,9 @@
       min-height: 0;
       display: grid;
       grid-template-columns: 1fr 290px;
+      grid-template-rows: minmax(0, 1fr);
       gap: 16px;
+      overflow: hidden;
     }
 
     .shop-left {
@@ -761,6 +763,30 @@
       min-height: 0;
       overflow-y: auto;
       padding-right: 4px;
+    }
+
+    .shop-footer {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 10px;
+      border-top: 1.5px solid rgba(47, 58, 61, 0.22);
+      position: relative;
+      z-index: 5;
+    }
+
+    .shop-footer-tip {
+      font-size: 12px;
+      color: var(--ink-mid);
+    }
+
+    #btn-next-wave {
+      min-width: 240px;
+      padding: 12px 24px;
+      font-size: 15px;
+      flex-shrink: 0;
     }
 
     .section-heading {
@@ -1040,15 +1066,17 @@
       border-radius: 7px;
       padding: 12px 14px;
       min-height: 0;
+      overflow: hidden;
     }
 
     .stats-list {
       flex: 1;
+      min-height: 0;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 5px;
-      margin: 6px 0 12px;
+      margin: 6px 0 0;
       padding-right: 4px;
     }
 
@@ -1169,9 +1197,35 @@
     ::-webkit-scrollbar-thumb { background: rgba(47, 58, 61, 0.25); border-radius: 99px; }
 
     @media (max-width: 960px) {
-      .shop-box { height: auto; max-height: 94vh; overflow-y: auto; }
-      .shop-body { grid-template-columns: 1fr; overflow: visible; }
-      .shop-left { overflow: visible; }
+      .shop-box { height: min(92vh, 860px); max-height: 94vh; overflow: hidden; }
+      .shop-body {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        gap: 14px;
+        padding-right: 4px;
+      }
+      .shop-left {
+        flex: none;
+        min-height: auto;
+        overflow: visible;
+        padding-right: 0;
+      }
+      .shop-right {
+        flex: none;
+        min-height: auto;
+        overflow: visible;
+      }
+      .shop-right .stats-list {
+        flex: none;
+        overflow: visible;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+        padding-right: 0;
+      }
       .shop-offers-grid { grid-template-columns: repeat(2, 1fr); }
       .weapon-slots-grid { grid-template-columns: repeat(3, 1fr); }
       .upgrade-grid { grid-template-columns: repeat(2, 1fr); }
@@ -1194,10 +1248,14 @@
       .title-card { padding: 18px 16px; gap: 14px; overflow-y: auto; }
       .title-main { font-size: 34px; letter-spacing: 6px; }
       .title-footer { flex-direction: column; align-items: stretch; text-align: center; }
-      .shop-box { padding: 12px 12px; }
+      .shop-box { padding: 12px 12px; height: 93vh; }
       .shop-topbar { flex-direction: column; align-items: stretch; }
       .shop-actions-top { justify-content: space-between; }
       .shop-offers-grid { grid-template-columns: 1fr; }
+      .shop-right .stats-list { grid-template-columns: 1fr; }
+      .shop-footer { flex-direction: column; align-items: stretch; padding-top: 8px; }
+      .shop-footer-tip { display: none; }
+      #btn-next-wave { width: 100%; min-width: 0; }
       .weapon-slot-actions button { min-height: 28px; }
       .levelup-box { padding: 16px 14px; overflow-y: auto; }
       .upgrade-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -1362,8 +1420,12 @@
             <span style="font-size:11px;color:var(--ink-mid)" id="shop-realm-label">炼气一层</span>
           </div>
           <div class="stats-list" id="shop-stats-list"></div>
-          <button class="btn btn-primary" id="btn-next-wave" style="width:100%;padding:12px;font-size:15px;">迎战第 2 波 ⚔</button>
         </div>
+      </div>
+
+      <div class="shop-footer">
+        <span class="shop-footer-tip">整备完毕即可点击右侧迎战下一波妖潮（波次开始时气血将自动回满）</span>
+        <button class="btn btn-primary" id="btn-next-wave">迎战第 2 波 ⚔</button>
       </div>
     </div>
   </div>
@@ -1598,12 +1660,12 @@
           id: "chaser_wolf",
           name: "噬灵妖狼",
           ai: "chaser",
-          hp: 36,
+          hp: 34,
           speed: 128,
           damage: 12,
           radius: 15,
           stoneCount: 1,
-          stoneValue: 1,
+          stoneValue: 2,
           xpValue: 3,
           color: "#2b3538",
           accent: "#e0312b",
