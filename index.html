@@ -727,6 +727,17 @@
       border-radius: 99px;
     }
 
+    .shop-price-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: #8c5a10;
+      background: rgba(216, 159, 49, 0.15);
+      border: 1px solid rgba(184, 132, 36, 0.4);
+      padding: 4px 10px;
+      border-radius: 99px;
+      cursor: help;
+    }
+
     .shop-actions-top {
       display: flex;
       align-items: center;
@@ -1286,7 +1297,7 @@
           <div class="bar-track">
             <div class="bar-fill hp-trail" id="hud-hp-trail" style="width:100%"></div>
             <div class="bar-fill hp-main" id="hud-hp-fill" style="width:100%"></div>
-            <div class="bar-text" id="hud-hp-text">65 / 65</div>
+            <div class="bar-text" id="hud-hp-text">74 / 74</div>
           </div>
         </div>
         <div class="bar-row">
@@ -1305,7 +1316,7 @@
       <div class="hud-right">
         <div class="hud-panel hud-mini-stats">
           <div>斩妖：<strong id="hud-kills">0</strong></div>
-          <div>灵脉：<strong id="hud-vein">+6</strong> 灵石/波</div>
+          <div>灵脉：<strong id="hud-vein">+8</strong> 灵石/波</div>
         </div>
         <button class="hud-btn" id="btn-pause" title="暂停 (ESC / P)">⏸ 暂停</button>
       </div>
@@ -1378,6 +1389,7 @@
             <span class="seal-mini" id="shop-wave-badge">第 1 波休整</span>
           </div>
           <span class="shop-wave-income" id="shop-income-badge">灵脉生财 +8 灵石</span>
+          <span class="shop-price-badge" id="shop-price-badge" title="坊市物价随波次上涨；锁定商品可保留当波原价至下一波">坊市物价 ×1.00</span>
         </div>
         <div class="shop-actions-top">
           <div class="shop-stones-big"><span>◈</span><span id="shop-stones">0</span></div>
@@ -1514,20 +1526,20 @@
           startingWeapons: [{ id: "flying_sword", tier: 1 }],
           traits: [
             { text: "开局携带【凡品 · 青冥飞剑】", positive: true },
-            { text: "灵力 +2，御剑攻速 +10%，神识 +8%", positive: true },
-            { text: "气血上限偏低（65 点），身板脆弱", positive: false },
+            { text: "灵力 +3，御剑攻速 +13%，神识 +10%", positive: true },
+            { text: "气血上限偏低（74 点）", positive: false },
           ],
           baseStats: {
-            maxHp: 65,
-            hpRegen: 0.2,
-            spiritPower: 2,
+            maxHp: 74,
+            hpRegen: 0.4,
+            spiritPower: 3,
             might: 0,
-            attackSpeed: 10,
-            critChance: 8,
-            agility: 3,
-            range: 5,
-            luck: 4,
-            spiritVein: 6,
+            attackSpeed: 13,
+            critChance: 10,
+            agility: 4,
+            range: 8,
+            luck: 5,
+            spiritVein: 8,
             armor: 0,
           },
           visual: {
@@ -1577,14 +1589,14 @@
       // 法宝流派羁绊（类似土豆兄弟武器类型加成）
       TAG_BONUSES: {
         "剑器": [
-          { count: 2, label: "双剑合璧", stats: { attackSpeed: 6, critChance: 3 }, desc: "攻速 +6%，神识 +3%" },
-          { count: 4, label: "四象剑阵", stats: { attackSpeed: 14, critChance: 8, spiritPower: 3 }, desc: "攻速 +14%，神识 +8%，灵力 +3" },
-          { count: 6, label: "万剑归宗", stats: { attackSpeed: 24, critChance: 14, spiritPower: 7 }, desc: "攻速 +24%，神识 +14%，灵力 +7" },
+          { count: 2, label: "双剑合璧", stats: { attackSpeed: 7, critChance: 4 }, desc: "攻速 +7%，神识 +4%" },
+          { count: 4, label: "四象剑阵", stats: { attackSpeed: 16, critChance: 9, spiritPower: 4 }, desc: "攻速 +16%，神识 +9%，灵力 +4" },
+          { count: 6, label: "万剑归宗", stats: { attackSpeed: 26, critChance: 16, spiritPower: 8 }, desc: "攻速 +26%，神识 +16%，灵力 +8" },
         ],
         "符箓": [
-          { count: 2, label: "双符引灵", stats: { range: 16, spiritPower: 2 }, desc: "范围 +16，灵力 +2" },
-          { count: 4, label: "天雷符阵", stats: { range: 36, spiritPower: 6, luck: 5 }, desc: "范围 +36，灵力 +6，气运 +5" },
-          { count: 6, label: "九霄神雷", stats: { range: 60, spiritPower: 12, luck: 10 }, desc: "范围 +60，灵力 +12，气运 +10" },
+          { count: 2, label: "双符引灵", stats: { range: 18, spiritPower: 3 }, desc: "范围 +18，灵力 +3" },
+          { count: 4, label: "天雷符阵", stats: { range: 40, spiritPower: 7, luck: 6 }, desc: "范围 +40，灵力 +7，气运 +6" },
+          { count: 6, label: "九霄神雷", stats: { range: 68, spiritPower: 14, luck: 11 }, desc: "范围 +68，灵力 +14，气运 +11" },
         ],
       },
 
@@ -1597,12 +1609,12 @@
           tags: ["剑器", "远程", "穿透"],
           attackType: "sword_pierce",
           desc: "御剑穿刺索敌，留下青冥残影并穿透路径上的妖兽。",
-          knockback: 82,
+          knockback: 95,
           tiers: {
-            1: { baseDamage: 12, spiritScale: 1.00, mightScale: 0, cooldown: 0.96, range: 325, pierce: 2, critMult: 1.75, price: 18, bonusText: "穿透 2 名妖兽" },
-            2: { baseDamage: 19, spiritScale: 1.25, mightScale: 0, cooldown: 0.88, range: 355, pierce: 2, critMult: 1.85, price: 36, bonusText: "穿透 2 名妖兽 · 剑速更快" },
-            3: { baseDamage: 30, spiritScale: 1.55, mightScale: 0, cooldown: 0.79, range: 390, pierce: 3, critMult: 1.95, price: 70, bonusText: "穿透 3 名妖兽 · 剑气加宽" },
-            4: { baseDamage: 48, spiritScale: 1.95, mightScale: 0, cooldown: 0.68, range: 430, pierce: 5, critMult: 2.15, price: 132, bonusText: "穿透 5 名妖兽 · 暴击迸发剑气波" },
+            1: { baseDamage: 14, spiritScale: 1.15, mightScale: 0, cooldown: 0.90, range: 340, pierce: 2, critMult: 1.80, price: 15, bonusText: "穿透 2 名妖兽" },
+            2: { baseDamage: 22, spiritScale: 1.40, mightScale: 0, cooldown: 0.82, range: 370, pierce: 3, critMult: 1.90, price: 30, bonusText: "穿透 3 名妖兽 · 剑速更快" },
+            3: { baseDamage: 35, spiritScale: 1.75, mightScale: 0, cooldown: 0.74, range: 405, pierce: 4, critMult: 2.00, price: 58, bonusText: "穿透 4 名妖兽 · 剑气加宽" },
+            4: { baseDamage: 56, spiritScale: 2.20, mightScale: 0, cooldown: 0.64, range: 445, pierce: 6, critMult: 2.20, price: 112, bonusText: "穿透 6 名妖兽 · 暴击迸发剑气波" },
           },
         },
         thunder_talisman: {
@@ -1612,12 +1624,12 @@
           tags: ["符箓", "雷法", "弹射"],
           attackType: "chain_lightning",
           desc: "催动符纹引动落雷，在妖群间连锁弹射并炸开雷环。",
-          knockback: 58,
+          knockback: 66,
           tiers: {
-            1: { baseDamage: 10, spiritScale: 0.90, mightScale: 0, cooldown: 1.28, range: 295, chains: 2, chainRange: 135, aoeRadius: 38, critMult: 1.70, price: 20, bonusText: "连锁弹射 2 次 · 落雷溅射" },
-            2: { baseDamage: 17, spiritScale: 1.15, mightScale: 0, cooldown: 1.18, range: 325, chains: 3, chainRange: 155, aoeRadius: 46, critMult: 1.80, price: 40, bonusText: "连锁弹射 3 次 · 落雷溅射" },
-            3: { baseDamage: 27, spiritScale: 1.45, mightScale: 0, cooldown: 1.06, range: 355, chains: 4, chainRange: 175, aoeRadius: 56, critMult: 1.95, price: 76, bonusText: "连锁弹射 4 次 · 大范围雷爆" },
-            4: { baseDamage: 43, spiritScale: 1.85, mightScale: 0, cooldown: 0.92, range: 395, chains: 5, chainRange: 198, aoeRadius: 68, critMult: 2.10, price: 140, bonusText: "连锁弹射 5 次 · 九霄雷域" },
+            1: { baseDamage: 12, spiritScale: 1.05, mightScale: 0, cooldown: 1.20, range: 310, chains: 2, chainRange: 140, aoeRadius: 42, critMult: 1.75, price: 17, bonusText: "连锁弹射 2 次 · 落雷溅射" },
+            2: { baseDamage: 20, spiritScale: 1.30, mightScale: 0, cooldown: 1.10, range: 340, chains: 3, chainRange: 160, aoeRadius: 50, critMult: 1.85, price: 34, bonusText: "连锁弹射 3 次 · 落雷溅射" },
+            3: { baseDamage: 31, spiritScale: 1.65, mightScale: 0, cooldown: 0.99, range: 370, chains: 4, chainRange: 180, aoeRadius: 60, critMult: 2.00, price: 64, bonusText: "连锁弹射 4 次 · 大范围雷爆" },
+            4: { baseDamage: 50, spiritScale: 2.10, mightScale: 0, cooldown: 0.86, range: 410, chains: 6, chainRange: 205, aoeRadius: 74, critMult: 2.15, price: 122, bonusText: "连锁弹射 6 次 · 九霄雷域" },
           },
         },
       },
@@ -1654,105 +1666,111 @@
         { id: "up_armor", name: "金刚护体", stat: "armor",       icon: "⛨", values: { 1: 2, 2: 4, 3: 6, 4: 10 }, hint: "凝聚罡气减免妖兽伤害" },
       ],
 
-      // 妖兽敌人配置（3种核心类型：追击型、冲锋型、远程吐息型）
+      // 妖兽敌人配置（前期基线温和，随回合数平滑递增至中上偏难）
       ENEMIES: {
         chaser_wolf: {
           id: "chaser_wolf",
           name: "噬灵妖狼",
           ai: "chaser",
-          hp: 34,
-          speed: 128,
-          damage: 12,
+          hp: 28,
+          speed: 116,
+          damage: 9,
           radius: 15,
           stoneCount: 1,
           stoneValue: 2,
           xpValue: 3,
           color: "#2b3538",
           accent: "#e0312b",
-          hpGrowth: 0.25,
-          dmgGrowth: 0.17,
+          hpGrowth: 0.22,
+          dmgGrowth: 0.16,
         },
         charger_bull: {
           id: "charger_bull",
           name: "煞气铁牛",
           ai: "charger",
-          hp: 84,
-          speed: 88,
-          chargeSpeed: 420,
-          triggerDist: 360,
-          windupTime: 0.72,
-          chargeTime: 0.58,
-          recoverTime: 0.65,
-          damage: 20,
+          hp: 66,
+          speed: 80,
+          chargeSpeed: 385,
+          triggerDist: 345,
+          windupTime: 0.80,
+          chargeTime: 0.56,
+          recoverTime: 0.72,
+          damage: 15,
           radius: 21,
           stoneCount: 2,
           stoneValue: 2,
           xpValue: 5,
           color: "#382426",
           accent: "#ff4833",
-          hpGrowth: 0.27,
-          dmgGrowth: 0.18,
+          hpGrowth: 0.24,
+          dmgGrowth: 0.17,
         },
         ranged_toad: {
           id: "ranged_toad",
           name: "赤炎妖蟾",
           ai: "ranged",
-          hp: 54,
-          speed: 78,
-          preferredDist: 270,
-          fireCooldown: 2.15,
-          windupTime: 0.50,
-          projSpeed: 265,
+          hp: 42,
+          speed: 72,
+          preferredDist: 265,
+          fireCooldown: 2.35,
+          windupTime: 0.52,
+          projSpeed: 235,
           projRadius: 8,
-          damage: 13,
-          projDamage: 15,
+          damage: 10,
+          projDamage: 12,
           radius: 17,
           stoneCount: 1,
           stoneValue: 2,
           xpValue: 4,
           color: "#3b2338",
           accent: "#ff335c",
-          hpGrowth: 0.25,
-          dmgGrowth: 0.17,
+          hpGrowth: 0.22,
+          dmgGrowth: 0.16,
         },
       },
 
-      // 波次编排配置（加强兽潮密度与中后期刷怪爆发）
+      // 坊市物价随回合通胀倍率（第1波 1.00x -> 第5波 1.66x -> 第10波 2.80x；锁定商品可保价）
+      getShopInflation(waveNum) {
+        const w = Math.max(0, waveNum - 1);
+        return Number((1 + w * 0.14 + Math.pow(w, 1.35) * 0.03).toFixed(2));
+      },
+
+      // 波次编排配置（数量与刷新节奏随波次循序渐进递增，前期顺滑、中后期偏难有张力）
       WAVES: [
-        { wave: 1,  title: "秘境初入", duration: 25, spawnInterval: 1.05, packMin: 1, packMax: 2, maxEnemies: 28, schedule: [
+        { wave: 1,  title: "秘境初入", duration: 25, spawnInterval: 1.25, packMin: 1, packMax: 1, maxEnemies: 20, schedule: [
           { at: 0,  weights: { chaser_wolf: 10 } },
-          { at: 7,  weights: { chaser_wolf: 8, charger_bull: 2 } },
-          { at: 13, weights: { chaser_wolf: 7, charger_bull: 2, ranged_toad: 3 } },
+          { at: 9,  weights: { chaser_wolf: 8, charger_bull: 2 } },
+          { at: 15, weights: { chaser_wolf: 7, charger_bull: 2, ranged_toad: 2 } },
         ]},
-        { wave: 2,  title: "兽影频现", duration: 30, spawnInterval: 0.92, packMin: 1, packMax: 2, maxEnemies: 38, schedule: [
-          { at: 0,  weights: { chaser_wolf: 8, charger_bull: 3, ranged_toad: 3 } },
-          { at: 14, weights: { chaser_wolf: 7, charger_bull: 4, ranged_toad: 4 } },
+        { wave: 2,  title: "兽影频现", duration: 30, spawnInterval: 1.10, packMin: 1, packMax: 2, maxEnemies: 28, schedule: [
+          { at: 0,  weights: { chaser_wolf: 8, charger_bull: 2, ranged_toad: 2 } },
+          { at: 15, weights: { chaser_wolf: 7, charger_bull: 3, ranged_toad: 3 } },
         ]},
-        { wave: 3,  title: "煞气冲霄", duration: 35, spawnInterval: 0.84, packMin: 2, packMax: 3, maxEnemies: 48, schedule: [
-          { at: 0,  weights: { chaser_wolf: 7, charger_bull: 4, ranged_toad: 4 } },
-          { at: 16, weights: { chaser_wolf: 6, charger_bull: 5, ranged_toad: 5 } },
+        { wave: 3,  title: "煞气冲霄", duration: 35, spawnInterval: 0.98, packMin: 1, packMax: 2, maxEnemies: 36, schedule: [
+          { at: 0,  weights: { chaser_wolf: 7, charger_bull: 3, ranged_toad: 3 } },
+          { at: 16, weights: { chaser_wolf: 6, charger_bull: 4, ranged_toad: 4 } },
         ]},
-        { wave: 4,  title: "赤焰妖潮", duration: 40, spawnInterval: 0.76, packMin: 2, packMax: 3, maxEnemies: 58, schedule: [
-          { at: 0,  weights: { chaser_wolf: 6, charger_bull: 4, ranged_toad: 6 } },
-          { at: 18, weights: { chaser_wolf: 6, charger_bull: 5, ranged_toad: 6 } },
+        { wave: 4,  title: "赤焰妖潮", duration: 40, spawnInterval: 0.90, packMin: 2, packMax: 3, maxEnemies: 46, schedule: [
+          { at: 0,  weights: { chaser_wolf: 6, charger_bull: 4, ranged_toad: 5 } },
+          { at: 18, weights: { chaser_wolf: 6, charger_bull: 5, ranged_toad: 5 } },
         ]},
-        { wave: 5,  title: "蛮牛踏阵", duration: 45, spawnInterval: 0.70, packMin: 2, packMax: 4, maxEnemies: 70, schedule: [
-          { at: 0,  weights: { chaser_wolf: 5, charger_bull: 6, ranged_toad: 5 } },
-          { at: 20, weights: { chaser_wolf: 5, charger_bull: 7, ranged_toad: 5 } },
+        { wave: 5,  title: "蛮牛踏阵", duration: 45, spawnInterval: 0.82, packMin: 2, packMax: 3, maxEnemies: 56, schedule: [
+          { at: 0,  weights: { chaser_wolf: 5, charger_bull: 5, ranged_toad: 5 } },
+          { at: 20, weights: { chaser_wolf: 5, charger_bull: 6, ranged_toad: 5 } },
         ]},
-        { wave: 6,  title: "妖群合围", duration: 45, spawnInterval: 0.64, packMin: 3, packMax: 4, maxEnemies: 82, schedule: [
-          { at: 0,  weights: { chaser_wolf: 6, charger_bull: 5, ranged_toad: 6 } },
+        { wave: 6,  title: "妖群合围", duration: 45, spawnInterval: 0.74, packMin: 2, packMax: 4, maxEnemies: 68, schedule: [
+          { at: 0,  weights: { chaser_wolf: 6, charger_bull: 5, ranged_toad: 5 } },
         ]},
-        { wave: 7,  title: "百妖夜行", duration: 50, spawnInterval: 0.58, packMin: 3, packMax: 4, maxEnemies: 94, schedule: [
+        { wave: 7,  title: "百妖夜行", duration: 50, spawnInterval: 0.66, packMin: 3, packMax: 4, maxEnemies: 80, schedule: [
           { at: 0,  weights: { chaser_wolf: 6, charger_bull: 6, ranged_toad: 6 } },
         ]},
-        { wave: 8,  title: "玄冥煞劫", duration: 50, spawnInterval: 0.53, packMin: 3, packMax: 5, maxEnemies: 105, schedule: [
+        { wave: 8,  title: "玄冥煞劫", duration: 50, spawnInterval: 0.60, packMin: 3, packMax: 5, maxEnemies: 92, schedule: [
           { at: 0,  weights: { chaser_wolf: 5, charger_bull: 6, ranged_toad: 7 } },
         ]},
-        { wave: 9,  title: "天地同悲", duration: 55, spawnInterval: 0.48, packMin: 3, packMax: 5, maxEnemies: 116, schedule: [
+        { wave: 9,  title: "天地同悲", duration: 55, spawnInterval: 0.54, packMin: 3, packMax: 5, maxEnemies: 106, schedule: [
           { at: 0,  weights: { chaser_wolf: 5, charger_bull: 7, ranged_toad: 7 } },
         ]},
-        { wave: 10, title: "秘境终劫", duration: 60, spawnInterval: 0.44, packMin: 4, packMax: 5, maxEnemies: 128, schedule: [
+        { wave: 10, title: "秘境终劫", duration: 60, spawnInterval: 0.48, packMin: 4, packMax: 6, maxEnemies: 122, schedule: [
           { at: 0,  weights: { chaser_wolf: 5, charger_bull: 7, ranged_toad: 7 } },
         ]},
       ],
@@ -1764,10 +1782,10 @@
           wave: waveNum,
           title: "无尽妖劫",
           duration: 60,
-          spawnInterval: Math.max(0.26, 0.44 - (waveNum - 10) * 0.025),
+          spawnInterval: Math.max(0.28, 0.48 - (waveNum - 10) * 0.025),
           packMin: 4,
-          packMax: Math.min(7, 5 + Math.floor((waveNum - 10) / 2)),
-          maxEnemies: Math.min(165, 128 + (waveNum - 10) * 8),
+          packMax: Math.min(7, 6 + Math.floor((waveNum - 10) / 2)),
+          maxEnemies: Math.min(160, 122 + (waveNum - 10) * 8),
           schedule: [{ at: 0, weights: { chaser_wolf: 5, charger_bull: 7, ranged_toad: 7 } }],
         };
       },
@@ -2950,10 +2968,9 @@
           w.y = state.player.y + Math.sin(ang) * 46;
         });
 
-        // 开波立即布置三处预警阵纹，兽潮节奏更紧凑
-        spawnEnemyWarning(state);
-        spawnEnemyWarning(state);
-        spawnEnemyWarning(state);
+        // 开波按波次布置初始预警阵纹（第1~2波2只，第3~5波3只，第6波起4只）
+        const initCount = waveNum >= 6 ? 4 : (waveNum >= 3 ? 3 : 2);
+        for (let i = 0; i < initCount; i++) spawnEnemyWarning(state);
 
         state.phase = "PLAYING";
       }
@@ -2987,12 +3004,13 @@
       function materializeEnemy(state, sp) {
         const eCfg = CFG.ENEMIES[sp.enemyId];
         const wFactor = Math.max(0, state.wave - 1);
-        // 指数+线性复合血量成长，匹配玩家多法宝乘算成长曲线
-        const hpMult = Math.pow(1 + eCfg.hpGrowth, wFactor) * (1 + wFactor * 0.06);
+        // 前期平缓过渡、中后期平滑发力的复合曲线
+        const hpMult = Math.pow(1 + eCfg.hpGrowth, wFactor) * (1 + wFactor * 0.04);
+        const dmgMult = 1 + wFactor * eCfg.dmgGrowth + Math.max(0, wFactor - 4) * 0.05;
         const maxHp = Math.round(eCfg.hp * hpMult);
-        const dmg = Math.round(eCfg.damage * (1 + wFactor * eCfg.dmgGrowth));
-        const projDmg = eCfg.projDamage ? Math.round(eCfg.projDamage * (1 + wFactor * eCfg.dmgGrowth)) : dmg;
-        const spdMult = 1 + Math.min(0.35, wFactor * 0.032);
+        const dmg = Math.round(eCfg.damage * dmgMult);
+        const projDmg = eCfg.projDamage ? Math.round(eCfg.projDamage * dmgMult) : dmg;
+        const spdMult = 1 + Math.min(0.32, wFactor * 0.03);
 
         state.enemies.push({
           uid: Math.random().toString(36).slice(2, 9),
@@ -3140,7 +3158,7 @@
         const armor = Math.max(0, state.stats.armor);
         const dmg = Math.max(1, Math.round(rawDamage * (100 / (100 + armor * 8))));
         p.hp = Math.max(0, p.hp - dmg);
-        p.invulnTimer = 0.36;
+        p.invulnTimer = 0.40;
 
         addShake(state, 9.5);
         addFloatingText(state, p.x, p.y - 26, `-${dmg}`, "#d93226", 20, true);
@@ -3358,7 +3376,7 @@
 
                   // 首跳落雷附带范围雷环溅射
                   const isCrit = Math.random() * 100 < state.stats.critChance;
-                  let dmg = (tCfg.baseDamage + state.stats.spiritPower * tCfg.spiritScale) * Math.pow(0.84, hop);
+                  let dmg = (tCfg.baseDamage + state.stats.spiritPower * tCfg.spiritScale) * Math.pow(0.86, hop);
                   if (isCrit) dmg *= tCfg.critMult;
 
                   const ang = Math.atan2(curTarget.y - curSourceY, curTarget.x - curSourceX);
@@ -3379,7 +3397,7 @@
                     });
                     for (const oe of state.enemies) {
                       if (oe.uid !== curTarget.uid && oe.hp > 0 && dist(curTarget.x, curTarget.y, oe.x, oe.y) <= effAoe) {
-                        damageEnemy(state, oe, dmg * 0.38, false, 0, 0, w.tier);
+                        damageEnemy(state, oe, dmg * 0.42, false, 0, 0, w.tier);
                       }
                     }
                   }
@@ -3476,11 +3494,11 @@
               e.vy *= 0.82;
               e.stateTimer -= dt;
               if (e.stateTimer <= 0) {
-                // 发射猩红妖火弹幕（第4波起双弹、第7波起三向扇形弹幕！）
+                // 发射猩红妖火弹幕（第5波起双弹、第8波起三向扇形弹幕！）
                 const baseAng = Math.atan2(dy, dx);
-                const shotAngles = state.wave >= 7
+                const shotAngles = state.wave >= 8
                   ? [baseAng - 0.24, baseAng, baseAng + 0.24]
-                  : (state.wave >= 4 ? [baseAng - 0.14, baseAng + 0.14] : [baseAng]);
+                  : (state.wave >= 5 ? [baseAng - 0.14, baseAng + 0.14] : [baseAng]);
                 const pSpd = e.cfg.projSpeed * (1 + Math.min(0.28, (state.wave - 1) * 0.03));
                 for (const ang of shotAngles) {
                   state.enemyProjectiles.push({
@@ -3696,15 +3714,15 @@
         return true;
       }
 
-      function makeShopOffer(state, forceWeapon = false, forcedWeaponId = null, forcedTier = null) {
+      function makeShopOffer(state, forceWeapon = false, forcedWeaponId = null, forcedTier = null, forceItem = false) {
         const weaponIds = Object.keys(CFG.WEAPONS);
-        const pickWeapon = forceWeapon || forcedWeaponId || Math.random() < (state.weapons.length < 6 ? 0.52 : 0.38);
+        const pickWeapon = !forceItem && (forceWeapon || forcedWeaponId || Math.random() < (state.weapons.length < 6 ? 0.52 : 0.38));
+        const waveInflation = CFG.getShopInflation(state.wave);
 
         if (pickWeapon) {
           const wId = forcedWeaponId || weaponIds[Math.floor(Math.random() * weaponIds.length)];
           const tier = forcedTier || rollTier(state.wave, state.stats.luck, 4);
           const tCfg = CFG.WEAPONS[wId].tiers[tier];
-          const waveInflation = 1 + (state.wave - 1) * 0.08;
           return {
             uid: Math.random().toString(36).slice(2, 9),
             category: "weapon",
@@ -3720,7 +3738,6 @@
           let candidates = CFG.ITEMS.filter(it => it.tier === targetTier);
           if (candidates.length === 0) candidates = CFG.ITEMS;
           const item = candidates[Math.floor(Math.random() * candidates.length)];
-          const waveInflation = 1 + (state.wave - 1) * 0.07;
           return {
             uid: Math.random().toString(36).slice(2, 9),
             category: "item",
@@ -3734,13 +3751,13 @@
       }
 
       function rollShopOffers(state, keepLocked = true) {
-        // 第1波首次进坊市：保底刷出 1把凡品飞剑（方便直接体验合炼）+ 1张凡品雷符（体验弹射）+ 2件丹药功法
+        // 第1波首次进坊市：保底刷出 1把凡品飞剑 + 1张凡品雷符 + 2件丹药功法，方便首波体验合炼与构筑
         if (state.wave === 1 && state.shopRerollCount === 0 && state.shopOffers.length === 0) {
           state.shopOffers = [
             makeShopOffer(state, true, "flying_sword", 1),
             makeShopOffer(state, true, "thunder_talisman", 1),
-            makeShopOffer(state, false),
-            makeShopOffer(state, false),
+            makeShopOffer(state, false, null, null, true),
+            makeShopOffer(state, false, null, null, true),
           ];
           return;
         }
@@ -3767,7 +3784,8 @@
       function enterShopPhase(state) {
         state.stats = computeStats(state);
         state.shopRerollCount = 0;
-        state.shopRerollCost = Math.max(2, state.wave + 1);
+        const inf = CFG.getShopInflation(state.wave);
+        state.shopRerollCost = Math.max(2, Math.round((2 + (state.wave - 1) * 1.1) * Math.sqrt(inf)));
         rollShopOffers(state, true);
         state.phase = "SHOP";
       }
@@ -3776,7 +3794,8 @@
         if (state.stones < state.shopRerollCost) return false;
         state.stones -= state.shopRerollCost;
         state.shopRerollCount += 1;
-        state.shopRerollCost += Math.max(2, Math.ceil(state.wave * 0.65));
+        const inf = CFG.getShopInflation(state.wave);
+        state.shopRerollCost += Math.max(2, Math.round((1.5 + state.wave * 0.7) * Math.sqrt(inf)));
         rollShopOffers(state, true);
         return true;
       }
@@ -4178,6 +4197,7 @@
         shopOverlay: document.getElementById("shop-overlay"),
         shopWaveBadge: document.getElementById("shop-wave-badge"),
         shopIncomeBadge: document.getElementById("shop-income-badge"),
+        shopPriceBadge: document.getElementById("shop-price-badge"),
         shopStones: document.getElementById("shop-stones"),
         shopRerollCost: document.getElementById("shop-reroll-cost"),
         btnShopReroll: document.getElementById("btn-shop-reroll"),
@@ -4438,6 +4458,8 @@
         hideTooltip();
         els.shopWaveBadge.textContent = `第 ${state.wave} 波休整`;
         els.shopIncomeBadge.textContent = `灵脉生财 +${state.lastWaveVeinIncome} 灵石`;
+        const priceMult = CFG.getShopInflation(state.wave);
+        els.shopPriceBadge.textContent = `坊市物价 ×${priceMult.toFixed(2)}`;
         els.shopStones.textContent = state.stones;
         els.shopRerollCost.textContent = state.shopRerollCost;
         els.btnShopReroll.disabled = state.stones < state.shopRerollCost;
