@@ -1080,6 +1080,107 @@
       overflow: hidden;
     }
 
+    .power-panel {
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #fffdf8 0%, #f3ead7 100%);
+      border: 1.5px solid rgba(47, 58, 61, 0.3);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      cursor: help;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .power-panel.tier-bump {
+      box-shadow: 0 0 0 3px rgba(216, 159, 49, 0.45);
+    }
+
+    .power-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .power-score {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-black);
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .power-score strong {
+      font-size: 19px;
+      font-variant-numeric: tabular-nums;
+      color: var(--vermilion);
+    }
+
+    .trib-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #fffdf8;
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .power-bar-track {
+      height: 6px;
+      background: rgba(30, 36, 38, 0.14);
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 6px 0 5px;
+    }
+
+    .power-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.25s ease-out;
+    }
+
+    .power-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      color: var(--ink-mid);
+      gap: 4px;
+    }
+
+    .power-mults {
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px dashed rgba(47, 58, 61, 0.18);
+      font-size: 10.5px;
+      color: var(--ink-dark);
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .hud-trib-badge {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 0 5px;
+      font-size: 10px;
+      font-weight: 700;
+      border-radius: 3px;
+      color: #fffdf8;
+      background: #556862;
+      vertical-align: middle;
+    }
+
+    .hud-center-trib {
+      margin-top: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-mid);
+      letter-spacing: 0.5px;
+    }
+
     .stats-list {
       flex: 1;
       min-height: 0;
@@ -1311,12 +1412,14 @@
       <div class="hud-panel hud-center">
         <div class="wave-title" id="hud-wave-title">第一波 · 秘境初入</div>
         <div class="wave-timer" id="hud-timer">20</div>
+        <div class="hud-center-trib" id="hud-center-trib">战力 235 · 零劫</div>
       </div>
 
       <div class="hud-right">
         <div class="hud-panel hud-mini-stats">
           <div>斩妖：<strong id="hud-kills">0</strong></div>
           <div>灵脉：<strong id="hud-vein">+6</strong> 灵石/波</div>
+          <div>战力：<strong id="hud-power">235</strong><span class="hud-trib-badge" id="hud-trib-badge">零劫</span></div>
         </div>
         <button class="hud-btn" id="btn-pause" title="暂停 (ESC / P)">⏸ 暂停</button>
       </div>
@@ -1427,6 +1530,23 @@
         </div>
 
         <div class="shop-right">
+          <div class="power-panel" id="shop-power-panel">
+            <div class="power-head">
+              <div class="power-score">战力 <strong id="shop-power-val">235</strong></div>
+              <span class="trib-pill" id="shop-trib-pill" style="background:#556862">零劫 · 凡尘初试</span>
+            </div>
+            <div class="power-bar-track">
+              <div class="power-bar-fill" id="shop-power-bar" style="width:50%;background:#556862"></div>
+            </div>
+            <div class="power-sub">
+              <span id="shop-power-next">距下阶劫数差 215</span>
+              <span id="shop-power-eval">势均力敌</span>
+            </div>
+            <div class="power-mults" id="shop-power-mults">
+              <span>下波妖兽 血×1.00 伤×1.00</span>
+              <span style="color:var(--jade);font-weight:700">灵石 +0%</span>
+            </div>
+          </div>
           <div class="section-heading" style="margin-bottom:2px;">
             <div class="section-title" style="font-size:17px;">修仙属性</div>
             <span style="font-size:11px;color:var(--ink-mid)" id="shop-realm-label">炼气一层</span>
@@ -1793,6 +1913,33 @@
           { enemyId: "ranged_toad",  startAt: 4.5, interval: 4.0, minCount: 3, maxCount: 5,  reduceInterval: 0.3, minInterval: 2.4 },
         ]},
       ],
+
+      // 动态难度与战力评估配置（战力达到阈值后自动晋升天道劫数，同步强化下波妖兽并提高灵石收益）
+      DYNAMIC_DIFFICULTY: {
+        weaponTierPower: { 1: 48, 2: 102, 3: 198, 4: 365 },
+        synergyBonusByCount: { 2: 35, 4: 95, 6: 190 },
+        // 各回合的基准战力（用于结合回合数评估“领先压境”或“偏弱微缓”）
+        expectedWavePower(waveNum) {
+          const table = [260, 440, 660, 920, 1220, 1580, 2000, 2500, 3100, 3800];
+          if (waveNum <= table.length) return table[waveNum - 1];
+          const extra = waveNum - table.length;
+          return Math.round(3800 + extra * 850 + Math.pow(extra, 1.35) * 160);
+        },
+        tiers: [
+          { level: 0, threshold: 0,    name: "零劫 · 凡尘初试", shortName: "零劫",   color: "#556862", hpMult: 1.00, dmgMult: 1.00, speedMult: 1.00, spawnMult: 1.00, stoneBonusPct: 0  },
+          { level: 1, threshold: 450,  name: "一重 · 煞气初动", shortName: "一重劫", color: "#2b7a62", hpMult: 1.12, dmgMult: 1.06, speedMult: 1.03, spawnMult: 1.08, stoneBonusPct: 8  },
+          { level: 2, threshold: 900,  name: "二重 · 妖云压顶", shortName: "二重劫", color: "#286e94", hpMult: 1.26, dmgMult: 1.13, speedMult: 1.06, spawnMult: 1.16, stoneBonusPct: 15 },
+          { level: 3, threshold: 1550, name: "三重 · 血煞狂潮", shortName: "三重劫", color: "#7d3e9e", hpMult: 1.44, dmgMult: 1.21, speedMult: 1.09, spawnMult: 1.24, stoneBonusPct: 22 },
+          { level: 4, threshold: 2400, name: "四重 · 天劫降世", shortName: "四重劫", color: "#b86414", hpMult: 1.66, dmgMult: 1.30, speedMult: 1.12, spawnMult: 1.33, stoneBonusPct: 30 },
+          { level: 5, threshold: 3500, name: "五重 · 灭世魔劫", shortName: "五重劫", color: "#c23a29", hpMult: 1.92, dmgMult: 1.40, speedMult: 1.15, spawnMult: 1.42, stoneBonusPct: 40 },
+          { level: 6, threshold: 5000, name: "六重 · 混沌天罚", shortName: "混沌劫", color: "#8a112b", hpMult: 2.25, dmgMult: 1.52, speedMult: 1.18, spawnMult: 1.50, stoneBonusPct: 50 },
+        ],
+        // 超过最高阈值 5000 后，每 +1500 战力继续叠加无尽天罚层数
+        endlessStepPower: 1500,
+        endlessHpPerStep: 0.22,
+        endlessDmgPerStep: 0.10,
+        endlessStonePerStep: 8,
+      },
 
       // 第11波及之后的无尽模式自动配置生成
       getWaveConfig(waveNum) {
@@ -2162,7 +2309,14 @@
           ctx.save();
           ctx.translate(e.x, e.y);
 
-          // 地面墨影
+          // 地面墨影（三重劫及以上妖兽自带暗红煞气光环，直观体现动态强化）
+          if (e.tribulationTier >= 3) {
+            ctx.strokeStyle = e.tribulationTier >= 5 ? "rgba(196, 40, 56, 0.55)" : "rgba(125, 62, 158, 0.42)";
+            ctx.lineWidth = e.tribulationTier >= 5 ? 2.4 : 1.6;
+            ctx.beginPath();
+            ctx.ellipse(0, e.radius * 0.72, e.radius * 1.12, e.radius * 0.52, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
           ctx.fillStyle = "rgba(24, 30, 32, 0.2)";
           ctx.beginPath();
           ctx.ellipse(0, e.radius * 0.78, e.radius * 0.85, e.radius * 0.36, 0, 0, Math.PI * 2);
@@ -2815,6 +2969,127 @@
         return s;
       }
 
+      // ================= 战力评估与动态天道劫数引擎 =================
+      function evaluateDynamicDifficulty(state, targetWave = state.wave) {
+        const DD = CFG.DYNAMIC_DIFFICULTY;
+        const s = state.stats || computeStats(state);
+
+        // 1) 法宝战力（数量、品阶、攻速增益、流派羁绊）
+        let weaponPower = 0;
+        const spdFactor = 1 + Math.max(-30, s.attackSpeed) / 145;
+        for (const w of state.weapons) {
+          weaponPower += (DD.weaponTierPower[w.tier] || 48) * spdFactor;
+        }
+        for (const syn of (s.activeSynergies || [])) {
+          if (syn.active) {
+            weaponPower += (DD.synergyBonusByCount[syn.active.count] || 0);
+          }
+        }
+
+        // 2) 攻伐战力（灵力、外功、攻速、神识、范围）
+        const offensePower =
+          Math.max(0, s.spiritPower) * 16 +
+          Math.max(0, s.might) * 14 +
+          Math.max(0, s.attackSpeed) * 2.4 +
+          Math.max(0, s.critChance) * 4.5 +
+          Math.max(0, s.range) * 0.65;
+
+        // 3) 根基战力（气血、回元、护体、身法）
+        const survivalPower =
+          Math.max(0, s.maxHp - 40) * 1.45 +
+          Math.max(0, s.hpRegen) * 30 +
+          Math.max(0, s.armor) * 18 +
+          Math.max(0, s.agility) * 9;
+
+        // 4) 境界底蕴（等级）
+        const realmPower = Math.max(0, state.level - 1) * 18;
+
+        const power = Math.round(weaponPower + offensePower + survivalPower + realmPower);
+
+        // 匹配当前战力所处的阶梯阈值档位
+        let tier = DD.tiers[0];
+        let nextTier = DD.tiers[1] || null;
+        for (let i = 0; i < DD.tiers.length; i++) {
+          if (power >= DD.tiers[i].threshold) {
+            tier = DD.tiers[i];
+            nextTier = DD.tiers[i + 1] || null;
+          }
+        }
+
+        // 最高档位之上支持无限叠加天罚层数
+        const maxTier = DD.tiers[DD.tiers.length - 1];
+        const endlessStacks = power >= maxTier.threshold
+          ? Math.floor((power - maxTier.threshold) / DD.endlessStepPower)
+          : 0;
+
+        let progressPct = 100;
+        let powerToNext = 0;
+        let nextLabel = "";
+        if (nextTier) {
+          const span = Math.max(1, nextTier.threshold - tier.threshold);
+          progressPct = clamp(((power - tier.threshold) / span) * 100, 0, 100);
+          powerToNext = Math.max(0, nextTier.threshold - power);
+          nextLabel = nextTier.shortName;
+        } else {
+          const curFloor = maxTier.threshold + endlessStacks * DD.endlessStepPower;
+          const nextCeiling = curFloor + DD.endlessStepPower;
+          progressPct = clamp(((power - curFloor) / DD.endlessStepPower) * 100, 0, 100);
+          powerToNext = Math.max(0, nextCeiling - power);
+          nextLabel = `天罚+${endlessStacks + 1}层`;
+        }
+
+        // 结合当前回合基准战力的相对动态校准
+        const expectedPower = DD.expectedWavePower(targetWave);
+        const powerRatio = power / Math.max(1, expectedPower);
+        let waveAdjHp = 1.0;
+        let waveAdjDmg = 1.0;
+        let pressureLabel = "势均力敌";
+        if (powerRatio >= 1.25) {
+          const over = Math.min(0.85, powerRatio - 1.25);
+          waveAdjHp = 1 + over * 0.30;
+          waveAdjDmg = 1 + over * 0.16;
+          pressureLabel = powerRatio >= 1.55 ? "天道压境" : "道行领先";
+        } else if (targetWave >= 3 && powerRatio <= 0.72) {
+          const under = Math.min(0.35, 0.72 - powerRatio);
+          waveAdjHp = 1 - under * 0.28;
+          waveAdjDmg = 1 - under * 0.22;
+          pressureLabel = "略显吃力";
+        }
+
+        const rawHpMult = (tier.hpMult + endlessStacks * DD.endlessHpPerStep) * waveAdjHp;
+        const rawDmgMult = (tier.dmgMult + endlessStacks * DD.endlessDmgPerStep) * waveAdjDmg;
+        const speedMult = Number(Math.min(1.28, tier.speedMult + endlessStacks * 0.02).toFixed(2));
+        const spawnMult = Number(Math.min(1.85, tier.spawnMult + endlessStacks * 0.06).toFixed(2));
+        const stoneBonusPct = tier.stoneBonusPct + endlessStacks * DD.endlessStonePerStep;
+
+        return {
+          targetWave,
+          power,
+          breakdown: {
+            weapon: Math.round(weaponPower),
+            offense: Math.round(offensePower),
+            survival: Math.round(survivalPower),
+            realm: Math.round(realmPower),
+          },
+          tier,
+          nextTier,
+          endlessStacks,
+          displayName: endlessStacks > 0 ? `${tier.name} +${endlessStacks}` : tier.name,
+          shortName: endlessStacks > 0 ? `${tier.shortName}+${endlessStacks}` : tier.shortName,
+          progressPct,
+          powerToNext,
+          nextLabel,
+          expectedPower,
+          powerRatio: Number(powerRatio.toFixed(2)),
+          pressureLabel,
+          hpMult: Number(rawHpMult.toFixed(2)),
+          dmgMult: Number(rawDmgMult.toFixed(2)),
+          speedMult,
+          spawnMult,
+          stoneBonusPct,
+        };
+      }
+
       function createWeaponInstance(weaponId, tier, index, total, px, py) {
         const ang = (index / Math.max(1, total)) * Math.PI * 2;
         return {
@@ -2858,12 +3133,17 @@
 
           stones: 0,
           totalStonesEarned: 0,
+          stoneBonusCarry: 0,
           kills: 0,
           level: 1,
           xp: 0,
           xpToNext: 16,
           pendingLevelUps: 0,
           lastWaveVeinIncome: 0,
+          dynamicDiff: null,
+          prevTierLevel: 0,
+          peakPower: 0,
+          peakTierName: "零劫 · 凡尘初试",
 
           bonusStats: {},
           items: [], // [{ id, count }]
@@ -2909,6 +3189,9 @@
         });
         state.stats = computeStats(state);
         state.player.hp = state.stats.maxHp;
+        state.dynamicDiff = evaluateDynamicDifficulty(state, 1);
+        state.peakPower = state.dynamicDiff.power;
+        state.peakTierName = state.dynamicDiff.displayName;
         return state;
       }
 
@@ -2955,11 +3238,28 @@
         state.waveCfg = CFG.getWaveConfig(waveNum);
         state.waveTimer = state.waveCfg.duration;
         state.waveElapsed = 0;
-        // 初始化土豆兄弟式多群组脉冲刷怪调度器
+        state.stats = computeStats(state);
+
+        // 本波开始前执行战力评估与动态天道劫数锁定
+        const prevLevel = state.dynamicDiff ? (state.dynamicDiff.tier.level + state.dynamicDiff.endlessStacks) : 0;
+        state.prevTierLevel = prevLevel;
+        state.dynamicDiff = evaluateDynamicDifficulty(state, waveNum);
+        if (state.dynamicDiff.power > state.peakPower) {
+          state.peakPower = state.dynamicDiff.power;
+          state.peakTierName = state.dynamicDiff.displayName;
+        }
+        const dyn = state.dynamicDiff;
+
+        // 初始化土豆兄弟式多群组脉冲刷怪调度器（受动态劫数 spawnMult 与高劫数增员影响）
+        const extraMax = dyn.tier.level >= 3 ? 1 : 0;
+        const extraMin = dyn.tier.level >= 5 ? 1 : 0;
         state.waveGroups = state.waveCfg.groups.map(g => ({
           ...g,
+          minCount: g.minCount + extraMin,
+          maxCount: g.maxCount + extraMax,
           nextSpawnAt: g.startAt,
-          curInterval: g.interval,
+          curInterval: Math.max(0.95, g.interval / dyn.spawnMult),
+          minInterval: Math.max(0.85, (g.minInterval || 1) / dyn.spawnMult),
         }));
         state.keys = {};
         state.touch.active = false;
@@ -2974,7 +3274,6 @@
         state.drops = [];
         state.effects = [];
         state.decals = [];
-        state.stats = computeStats(state);
         state.player.x = CFG.ARENA.width / 2;
         state.player.y = CFG.ARENA.height / 2;
         state.player.hp = state.stats.maxHp;
@@ -3026,12 +3325,13 @@
       function materializeEnemy(state, sp) {
         const eCfg = CFG.ENEMIES[sp.enemyId];
         const w = Math.max(0, state.wave - 1);
-        // 对标土豆兄弟 Danger 2.5：前期线性加值平滑易割草，第5波起平滑叠加后期倍率
-        const lateMult = 1 + Math.max(0, w - 4) * 0.14;
-        const maxHp = Math.round((eCfg.hp + eCfg.hpPerWave * w) * lateMult);
-        const dmg = Math.round(eCfg.damage + eCfg.dmgPerWave * w);
-        const projDmg = eCfg.projDamage ? Math.round(eCfg.projDamage + eCfg.dmgPerWave * w) : dmg;
-        const spdMult = 1 + Math.min(0.28, w * 0.025);
+        const dyn = state.dynamicDiff || evaluateDynamicDifficulty(state, state.wave);
+        // 基准波次成长 × 战力阈值动态天道劫数倍率
+        const lateMult = 1 + Math.max(0, w - 5) * 0.06;
+        const maxHp = Math.round((eCfg.hp + eCfg.hpPerWave * w) * lateMult * dyn.hpMult);
+        const dmg = Math.round((eCfg.damage + eCfg.dmgPerWave * w) * dyn.dmgMult);
+        const projDmg = eCfg.projDamage ? Math.round((eCfg.projDamage + eCfg.dmgPerWave * w) * dyn.dmgMult) : dmg;
+        const spdMult = (1 + Math.min(0.24, w * 0.022)) * dyn.speedMult;
 
         state.enemies.push({
           uid: Math.random().toString(36).slice(2, 9),
@@ -3049,9 +3349,10 @@
           hp: maxHp,
           maxHp,
           speed: eCfg.speed * spdMult,
-          chargeSpeed: eCfg.chargeSpeed ? eCfg.chargeSpeed * Math.min(1.22, spdMult) : 0,
+          chargeSpeed: eCfg.chargeSpeed ? eCfg.chargeSpeed * Math.min(1.25, spdMult) : 0,
           damage: dmg,
           projDamage: projDmg,
+          tribulationTier: dyn.tier.level + dyn.endlessStacks,
           hitFlash: 0,
           phase: rand(0, Math.PI * 2),
           aiState: "chase", // chase | windup | charge | recover
@@ -3629,8 +3930,13 @@
 
           if (dist(d.x, d.y, p.x, p.y) <= p.radius + 12) {
             if (d.type === "spirit_stone") {
-              state.stones += d.value;
-              state.totalStonesEarned += d.value;
+              // 高天道劫数附带灵石掉落额外收益（使用小数累计器确保精确不丢值）
+              const bonusPct = state.dynamicDiff ? state.dynamicDiff.stoneBonusPct : 0;
+              const rawGain = d.value * (1 + bonusPct / 100) + (state.stoneBonusCarry || 0);
+              const gain = Math.floor(rawGain);
+              state.stoneBonusCarry = rawGain - gain;
+              state.stones += gain;
+              state.totalStonesEarned += gain;
               grantXp(state, d.xp);
               state.justPickedStone = true;
             } else if (d.type === "magnet_orb") {
@@ -4142,6 +4448,7 @@
       return {
         createInitialState,
         computeStats,
+        evaluateDynamicDifficulty,
         startWave,
         step,
         applyLevelUpChoice,
@@ -4212,6 +4519,9 @@
         hudTimer: document.getElementById("hud-timer"),
         hudKills: document.getElementById("hud-kills"),
         hudVein: document.getElementById("hud-vein"),
+        hudPower: document.getElementById("hud-power"),
+        hudTribBadge: document.getElementById("hud-trib-badge"),
+        hudCenterTrib: document.getElementById("hud-center-trib"),
         hudWeaponsStrip: document.getElementById("hud-weapons-strip"),
         hudControlsTip: document.getElementById("hud-controls-tip"),
         waveBanner: document.getElementById("wave-banner"),
@@ -4241,6 +4551,13 @@
         synergyList: document.getElementById("synergy-list"),
         weaponSlotsGrid: document.getElementById("weapon-slots-grid"),
         itemsTray: document.getElementById("items-tray"),
+        shopPowerPanel: document.getElementById("shop-power-panel"),
+        shopPowerVal: document.getElementById("shop-power-val"),
+        shopTribPill: document.getElementById("shop-trib-pill"),
+        shopPowerBar: document.getElementById("shop-power-bar"),
+        shopPowerNext: document.getElementById("shop-power-next"),
+        shopPowerEval: document.getElementById("shop-power-eval"),
+        shopPowerMults: document.getElementById("shop-power-mults"),
         shopRealmLabel: document.getElementById("shop-realm-label"),
         shopStatsList: document.getElementById("shop-stats-list"),
         btnNextWave: document.getElementById("btn-next-wave"),
@@ -4423,6 +4740,12 @@
 
         els.hudKills.textContent = state.kills;
         els.hudVein.textContent = `+${Math.round(s.spiritVein)}`;
+        const dyn = state.dynamicDiff || Engine.evaluateDynamicDifficulty(state, state.wave);
+        els.hudPower.textContent = dyn.power;
+        els.hudTribBadge.textContent = dyn.shortName;
+        els.hudTribBadge.style.background = dyn.tier.color;
+        els.hudCenterTrib.textContent = `战力 ${dyn.power} · ${dyn.shortName}${dyn.stoneBonusPct > 0 ? ` (灵石+${dyn.stoneBonusPct}%)` : ""}`;
+        els.hudCenterTrib.style.color = dyn.tier.color;
       }
 
       function clampPct(v) { return Math.max(0, Math.min(100, v)); }
@@ -4489,8 +4812,55 @@
         return lines.join("");
       }
 
+      let lastShopTribKey = null;
+
+      function renderShopPowerPanel() {
+        const nextWave = state.wave + 1;
+        const dyn = Engine.evaluateDynamicDifficulty(state, nextWave);
+        if (dyn.power > state.peakPower) {
+          state.peakPower = dyn.power;
+          state.peakTierName = dyn.displayName;
+        }
+
+        const curKey = dyn.tier.level + dyn.endlessStacks;
+        if (lastShopTribKey !== null && curKey > lastShopTribKey) {
+          showToast(`⚡ 战力突破阈值！下波晋升【${dyn.displayName}】（灵石掉落 +${dyn.stoneBonusPct}%）`);
+          els.shopPowerPanel.classList.add("tier-bump");
+          setTimeout(() => els.shopPowerPanel.classList.remove("tier-bump"), 650);
+        }
+        lastShopTribKey = curKey;
+
+        els.shopPowerPanel.style.borderColor = dyn.tier.color;
+        els.shopPowerVal.textContent = dyn.power;
+        els.shopPowerVal.style.color = dyn.tier.color;
+        els.shopTribPill.textContent = dyn.displayName;
+        els.shopTribPill.style.background = dyn.tier.color;
+        els.shopPowerBar.style.width = `${dyn.progressPct.toFixed(1)}%`;
+        els.shopPowerBar.style.background = dyn.tier.color;
+        els.shopPowerNext.textContent = `距【${dyn.nextLabel}】差 ${dyn.powerToNext}`;
+        els.shopPowerEval.textContent = `第${nextWave}波基准 ${dyn.expectedPower} · ${dyn.pressureLabel}`;
+        els.shopPowerMults.innerHTML = `
+          <span>下波妖兽 血×${dyn.hpMult.toFixed(2)} · 伤×${dyn.dmgMult.toFixed(2)} · 刷怪×${dyn.spawnMult.toFixed(2)}</span>
+          <span style="color:var(--jade);font-weight:700">灵石 +${dyn.stoneBonusPct}%</span>
+        `;
+      }
+
+      // 绑定战力评估面板悬浮明细（初始化一次）
+      attachTooltip(els.shopPowerPanel, () => {
+        const nextWave = state.wave + 1;
+        const dyn = Engine.evaluateDynamicDifficulty(state, nextWave);
+        return `
+          <div class="tt-title">战力评估 · ${dyn.displayName}</div>
+          <div>综合战力：<strong>${dyn.power}</strong>（法宝 ${dyn.breakdown.weapon} + 攻伐 ${dyn.breakdown.offense} + 根基 ${dyn.breakdown.survival} + 境界 ${dyn.breakdown.realm}）</div>
+          <div style="margin-top:4px;">第 ${nextWave} 波基准战力：${dyn.expectedPower}（比值 ${(dyn.powerRatio * 100).toFixed(0)}% · ${dyn.pressureLabel}）</div>
+          <div style="margin-top:4px;color:#f6d58e;">下波动态系数：妖兽血量 ×${dyn.hpMult.toFixed(2)} / 伤害 ×${dyn.dmgMult.toFixed(2)} / 移速 ×${dyn.speedMult.toFixed(2)} / 刷怪密度 ×${dyn.spawnMult.toFixed(2)}</div>
+          <div style="color:#7ae0b6;">高劫数嘉奖：战斗拾取灵石 +${dyn.stoneBonusPct}%</div>
+        `;
+      });
+
       function renderShopModal() {
         hideTooltip();
+        renderShopPowerPanel();
         els.shopWaveBadge.textContent = `第 ${state.wave} 波休整`;
         els.shopIncomeBadge.textContent = `灵脉生财 +${state.lastWaveVeinIncome} 灵石`;
         const priceMult = CFG.getShopInflation(state.wave);
@@ -4686,6 +5056,8 @@
         const rows = [
           { label: "到达波次", val: `第 ${state.wave} 波` },
           { label: "修为境界", val: getRealmName(state.level) },
+          { label: "巅峰战力", val: `${state.peakPower}` },
+          { label: "最高天道劫数", val: state.peakTierName },
           { label: "斩妖数量", val: `${state.kills} 只` },
           { label: "累计灵石", val: `◈ ${state.totalStonesEarned}` },
           { label: "最高法宝品阶", val: CFG.TIERS[maxTier].name },
@@ -4734,6 +5106,7 @@
           renderLevelUpModal();
         } else if (state.phase === "SHOP") {
           clearInputs();
+          lastShopTribKey = null;
           renderShopModal();
         } else if (state.phase === "PAUSED") {
           clearInputs();
@@ -4810,7 +5183,12 @@
         const nextWave = state.wave + 1;
         Engine.startWave(state, nextWave, viewW, viewH);
         syncPhaseUI(true);
-        showWaveBanner(`第 ${nextWave} 波 · ${state.waveCfg.title}`, `坚持 ${state.waveCfg.duration} 秒 · 妖潮来袭`);
+        const dyn = state.dynamicDiff;
+        const curTierTotal = dyn.tier.level + dyn.endlessStacks;
+        const subText = curTierTotal > state.prevTierLevel
+          ? `天道升劫【${dyn.displayName}】· 妖兽强化 · 灵石 +${dyn.stoneBonusPct}%`
+          : `${dyn.displayName} · 战力 ${dyn.power} · 坚持 ${state.waveCfg.duration} 秒`;
+        showWaveBanner(`第 ${nextWave} 波 · ${state.waveCfg.title}`, subText);
       });
 
       window.addEventListener("keydown", e => {
